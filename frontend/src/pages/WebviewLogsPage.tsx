@@ -7,7 +7,10 @@ import {
   Maximize2,
   Minimize2,
   Activity,
-  Globe
+  Globe,
+  Lock,
+  Unlock,
+  MousePointer
 } from 'lucide-react';
 import { Service } from '../types';
 import { getServiceLogUrl } from '../components/modals/MultiWebviewLogsModal';
@@ -34,6 +37,8 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
   const [targetServiceNames, setTargetServiceNames] = useState<string[]>([]);
   const [fullscreenService, setFullscreenService] = useState<string | null>(null);
   const [iframeKey, setIframeKey] = useState<number>(Date.now());
+  const [interactiveServices, setInteractiveServices] = useState<Record<string, boolean>>({});
+  const [globalScrollMode, setGlobalScrollMode] = useState<boolean>(true);
 
   // Load target services from localStorage or props
   useEffect(() => {
@@ -87,10 +92,17 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
     }
   };
 
+  const toggleServiceInteraction = (name: string) => {
+    setInteractiveServices(prev => ({
+      ...prev,
+      [name]: !prev[name]
+    }));
+  };
+
   return (
-    <div style={{ width: '100vw', minHeight: '100vh', backgroundColor: '#0b0f19', color: '#f1f5f9', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+    <div style={{ width: '100vw', height: '100vh', maxHeight: '100vh', backgroundColor: '#0b0f19', color: '#f1f5f9', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', overflow: 'hidden' }}>
       {/* Top Header Bar */}
-      <header style={{ position: 'sticky', top: 0, zIndex: 50, width: '100%', backgroundColor: 'rgba(15,23,42,0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(16,185,129,0.2)', padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', boxSizing: 'border-box' }}>
+      <header style={{ position: 'sticky', top: 0, zIndex: 50, width: '100%', backgroundColor: 'rgba(15,23,42,0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(16,185,129,0.2)', padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', boxSizing: 'border-box', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <button
             type="button"
@@ -142,6 +154,29 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
             ))}
           </div>
 
+          {/* Scroll / Interaction Mode Toggle */}
+          <button
+            type="button"
+            onClick={() => setGlobalScrollMode(!globalScrollMode)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              borderRadius: '8px',
+              background: globalScrollMode ? 'rgba(56,189,248,0.15)' : 'rgba(245,158,11,0.15)',
+              border: globalScrollMode ? '1px solid rgba(56,189,248,0.3)' : '1px solid rgba(245,158,11,0.3)',
+              color: globalScrollMode ? '#38bdf8' : '#f59e0b',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+            title="Chuyển đổi giữa chế độ cuộn trang toàn bộ và tương tác Iframe"
+          >
+            {globalScrollMode ? <Lock style={{ width: '14px', height: '14px' }} /> : <Unlock style={{ width: '14px', height: '14px' }} />}
+            <span>{globalScrollMode ? 'Cuộn Trang Grid' : 'Tương Tác Iframe'}</span>
+          </button>
+
           {/* Action Buttons */}
           <button
             type="button"
@@ -165,8 +200,8 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <div className="webview-logs-main" style={{ flex: 1, width: '100%', padding: '20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+      {/* Main Content Area with Scrollable Container */}
+      <div className="webview-logs-main" style={{ flex: 1, width: '100%', padding: '20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', overflowY: 'auto', minHeight: 0 }}>
         {activeServices.length === 0 ? (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 20px', textAlign: 'center', background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px' }}>
             <Activity style={{ width: '48px', height: '48px', color: '#475569', marginBottom: '12px' }} />
@@ -183,7 +218,7 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
             </button>
           </div>
         ) : (
-          /* Strict Explicit 2-Column Grid Layout with Inline CSS */
+          /* Strict Explicit 2-Column Grid Layout with Scroll-Friendly Container */
           <div
             style={{
               display: 'grid',
@@ -194,7 +229,8 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
                 : 'repeat(2, minmax(0, 1fr))',
               gap: '20px',
               width: '100%',
-              boxSizing: 'border-box'
+              boxSizing: 'border-box',
+              paddingBottom: '40px'
             }}
           >
             {activeServices
@@ -204,6 +240,7 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
                 const isFullscreen = fullscreenService === svc.name;
                 const metric = svc.metrics?.[currentEnv];
                 const port = metric?.stats_port;
+                const isInteractive = !globalScrollMode || !!interactiveServices[svc.name];
 
                 return (
                   <div
@@ -211,8 +248,7 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
                     style={{
                       width: '100%',
                       minWidth: 0,
-                      height: isFullscreen ? 'calc(100vh - 120px)' : 'calc(100vh - 140px)',
-                      minHeight: '520px',
+                      height: isFullscreen ? 'calc(100vh - 130px)' : '720px',
                       display: 'flex',
                       flexDirection: 'column',
                       backgroundColor: '#0f172a',
@@ -220,7 +256,8 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
                       borderRadius: '16px',
                       overflow: 'hidden',
                       boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
-                      boxSizing: 'border-box'
+                      boxSizing: 'border-box',
+                      flexShrink: 0
                     }}
                   >
                     {/* Webview Card Header */}
@@ -250,6 +287,28 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          onClick={() => toggleServiceInteraction(svc.name)}
+                          style={{
+                            padding: '6px 10px',
+                            borderRadius: '8px',
+                            background: isInteractive ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.05)',
+                            border: isInteractive ? '1px solid rgba(16,185,129,0.4)' : '1px solid rgba(255,255,255,0.1)',
+                            color: isInteractive ? '#6ee7b7' : '#94a3b8',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                          title={isInteractive ? 'Đang bật tương tác (bấm để khoá cuộn trang)' : 'Đang bật cuộn trang (bấm để tương tác iframe)'}
+                        >
+                          {isInteractive ? <Unlock style={{ width: '13px', height: '13px' }} /> : <Lock style={{ width: '13px', height: '13px' }} />}
+                          <span>{isInteractive ? 'Tương Tác' : 'Cuộn Trang'}</span>
+                        </button>
+
                         {logUrl && (
                           <button
                             type="button"
@@ -285,21 +344,46 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
                     {/* Webview Iframe Body */}
                     <div style={{ flex: 1, width: '100%', height: '100%', minWidth: 0, minHeight: 0, backgroundColor: '#090d16', position: 'relative', overflow: 'hidden' }}>
                       {logUrl ? (
-                        <iframe
-                          key={`${svc.name}-${iframeKey}`}
-                          src={logUrl}
-                          title={`Webview Log Stream - ${svc.name}`}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            minWidth: '100%',
-                            minHeight: '100%',
-                            border: 'none',
-                            display: 'block',
-                            backgroundColor: '#090d16'
-                          }}
-                          loading="lazy"
-                        />
+                        <>
+                          <iframe
+                            key={`${svc.name}-${iframeKey}`}
+                            src={logUrl}
+                            title={`Webview Log Stream - ${svc.name}`}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              minWidth: '100%',
+                              minHeight: '100%',
+                              border: 'none',
+                              display: 'block',
+                              backgroundColor: '#090d16',
+                              pointerEvents: isInteractive ? 'auto' : 'none'
+                            }}
+                            loading="lazy"
+                          />
+                          {!isInteractive && (
+                            <div
+                              onClick={() => toggleServiceInteraction(svc.name)}
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                cursor: 'pointer',
+                                zIndex: 10,
+                                display: 'flex',
+                                alignItems: 'flex-end',
+                                justifyContent: 'flex-end',
+                                padding: '12px',
+                                background: 'transparent'
+                              }}
+                              title="Bấm vào đây để mở tương tác trực tiếp với Iframe Log Stream"
+                            >
+                              <div style={{ background: 'rgba(15,23,42,0.85)', backdropFilter: 'blur(6px)', border: '1px solid rgba(56,189,248,0.3)', color: '#38bdf8', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '6px', pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}>
+                                <MousePointer style={{ width: '12px', height: '12px' }} />
+                                <span>💡 Cuộn trang tự do (Bấm để tương tác Log)</span>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       ) : (
                         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '12px' }}>
                           <span>Không tìm thấy Webview URL cho service này</span>
@@ -315,3 +399,4 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
     </div>
   );
 };
+

@@ -12,7 +12,10 @@ import {
   Activity,
   CheckSquare,
   Square,
-  Sparkles
+  Sparkles,
+  Lock,
+  Unlock,
+  MousePointer
 } from 'lucide-react';
 import { Service } from '../../types';
 
@@ -72,6 +75,8 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
   const [iframeKeys, setIframeKeys] = useState<Record<string, number>>({});
   const [maximizedService, setMaximizedService] = useState<string | null>(null);
   const [cols, setCols] = useState<number>(2);
+  const [interactiveServices, setInteractiveServices] = useState<Record<string, boolean>>({});
+  const [globalScrollMode, setGlobalScrollMode] = useState<boolean>(true);
 
   // Extract all services that have active log urls
   const servicesWithLogs = services.filter((svc) => {
@@ -147,6 +152,13 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
         }
       }
     });
+  };
+
+  const toggleServiceInteraction = (name: string) => {
+    setInteractiveServices(prev => ({
+      ...prev,
+      [name]: !prev[name]
+    }));
   };
 
   const filteredServicesWithLogs = servicesWithLogs.filter(
@@ -235,6 +247,21 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
                 </button>
               </div>
             )}
+
+            {/* Global Scroll / Interaction Toggle */}
+            <button
+              type="button"
+              onClick={() => setGlobalScrollMode(!globalScrollMode)}
+              title="Toggle between modal scroll mode and iframe interactive mode"
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${
+                globalScrollMode
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-400'
+                  : 'border-amber-500/40 bg-amber-500/15 text-amber-400'
+              }`}
+            >
+              {globalScrollMode ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+              <span>{globalScrollMode ? 'Modal Scroll' : 'Iframe Interactive'}</span>
+            </button>
 
             <button
               type="button"
@@ -335,7 +362,7 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
         </div>
 
         {/* Content Body Area */}
-        <div className="flex-1 overflow-hidden relative bg-[#06080e] p-3 md:p-4">
+        <div className="flex-1 overflow-y-auto relative bg-[#06080e] p-3 md:p-4 min-h-0">
           {servicesWithLogs.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-8 text-[#94a3b8]">
               <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4">
@@ -364,9 +391,9 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
           ) : viewMode === 'grid' ? (
             /* GRID VIEW MODE */
             <div
-              className={`h-full overflow-y-auto grid gap-4 ${
+              className={`grid gap-4 w-full pb-8 ${
                 maximizedService
-                  ? 'grid-cols-1'
+                  ? 'grid-cols-1 h-full'
                   : cols === 1
                   ? 'grid-cols-1'
                   : cols === 3
@@ -381,12 +408,13 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
                   const metric = svc.metrics?.[currentEnv];
                   const key = iframeKeys[svc.name] || 0;
                   const isMax = maximizedService === svc.name;
+                  const isInteractive = !globalScrollMode || !!interactiveServices[svc.name];
 
                   return (
                     <div
                       key={`${svc.name}-${key}`}
-                      className={`flex flex-col bg-[#0b0f19] border border-[#232a3f]/80 rounded-xl overflow-hidden shadow-lg transition-all ${
-                        isMax ? 'h-full' : 'h-[480px]'
+                      className={`flex flex-col bg-[#0b0f19] border border-[#232a3f]/80 rounded-xl overflow-hidden shadow-lg transition-all shrink-0 ${
+                        isMax ? 'h-full' : 'h-[680px]'
                       }`}
                     >
                       {/* Card Header */}
@@ -407,6 +435,19 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
                         </div>
 
                         <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => toggleServiceInteraction(svc.name)}
+                            title={isInteractive ? 'Lock modal scroll mode' : 'Enable log iframe interaction'}
+                            className={`px-2 py-1 text-[11px] font-bold rounded flex items-center gap-1 transition-all cursor-pointer ${
+                              isInteractive
+                                ? 'bg-[#10b981]/20 text-[#6ee7b7] border border-[#10b981]/40'
+                                : 'bg-white/5 text-[#94a3b8] hover:text-white border border-white/10'
+                            }`}
+                          >
+                            {isInteractive ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                            <span>{isInteractive ? 'Interactive' : 'Scroll'}</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleReloadIframe(svc.name)}
@@ -440,12 +481,28 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
                       {/* Card Body - Iframe container */}
                       <div className="flex-1 bg-black relative overflow-hidden">
                         {url ? (
-                          <iframe
-                            src={url}
-                            title={`Logs for ${svc.name}`}
-                            className="w-full h-full border-none bg-black"
-                            sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
-                          />
+                          <>
+                            <iframe
+                              src={url}
+                              title={`Logs for ${svc.name}`}
+                              className={`w-full h-full border-none bg-black ${
+                                isInteractive ? 'pointer-events-auto' : 'pointer-events-none'
+                              }`}
+                              sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+                            />
+                            {!isInteractive && (
+                              <div
+                                onClick={() => toggleServiceInteraction(svc.name)}
+                                className="absolute inset-0 cursor-pointer z-10 flex items-end justify-end p-3 bg-transparent"
+                                title="Click to interact with this log stream"
+                              >
+                                <div className="bg-[#0f172a]/90 backdrop-blur-md border border-[#38bdf8]/40 text-[#38bdf8] text-[11px] font-bold px-2.5 py-1 rounded-md pointer-events-auto flex items-center gap-1.5 shadow-lg">
+                                  <MousePointer className="w-3 h-3" />
+                                  <span>💡 Modal Scroll Active (Click to interact)</span>
+                                </div>
+                              </div>
+                            )}
+                          </>
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-xs text-[#94a3b8]">
                             No log stream available for {svc.name}
