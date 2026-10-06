@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Code, FileText, Database, Shield, Globe, Terminal, Clock, QrCode, Layers, GitCompare, Wrench, Download, Upload, Copy, Check, Play, RefreshCw, Send, Radio, Lock, Key, Hash, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, Code, FileText, Database, Shield, Globe, Terminal, Clock, QrCode, Layers, GitCompare, Wrench, Download, Upload, Copy, Check, Play, RefreshCw, Send, Radio, Lock, Key, Hash, ChevronDown, ChevronUp, Smartphone } from 'lucide-react';
 import { parseKVString } from '@/utils/kvParser';
+import { AndroidTool } from '@/components/tools/AndroidTool';
 
 interface ToolsPageProps {
   onBackToDashboard: () => void;
@@ -95,6 +96,7 @@ async function checkServiceHealth(port) {
   // --- Tool 10: Text Diff ---
   const [diffLeft, setDiffLeft] = useState<string>('server_port = 8080\nenv = development\ndebug = true');
   const [diffRight, setDiffRight] = useState<string>('server_port = 5555\nenv = production\ndebug = false\nssl = enabled');
+  const [ignoreWhitespace, setIgnoreWhitespace] = useState<'none' | 'trim' | 'all'>('none');
 
   // --- Tool 11: Time Converter ---
   const [epochInput, setEpochInput] = useState<string>(Math.floor(Date.now() / 1000).toString());
@@ -451,20 +453,79 @@ async function checkServiceHealth(port) {
   };
 
   // --- Diff computation ---
-  const leftLines = diffLeft.split('\n');
-  const rightLines = diffRight.split('\n');
-  const maxLines = Math.max(leftLines.length, rightLines.length);
-  const diffRows = [];
-  for (let i = 0; i < maxLines; i++) {
-    const l = leftLines[i] ?? '';
-    const r = rightLines[i] ?? '';
-    if (l === r) {
-      diffRows.push({ type: 'unchanged', text: l });
-    } else {
-      if (l) diffRows.push({ type: 'removed', text: `- ${l}` });
-      if (r) diffRows.push({ type: 'added', text: `+ ${r}` });
+  const computeDiff = () => {
+    if (!diffLeft && !diffRight) {
+      return { rows: [], stats: { added: 0, removed: 0, unchanged: 0 } };
     }
-  }
+
+    const leftLines = diffLeft.split('\n');
+    const rightLines = diffRight.split('\n');
+
+    const normalize = (s: string) => {
+      if (ignoreWhitespace === 'trim') return s.trim();
+      if (ignoreWhitespace === 'all') return s.replace(/\s+/g, '');
+      return s;
+    };
+
+    const M = leftLines.length;
+    const N = rightLines.length;
+
+    // DP table for LCS
+    const dp: number[][] = Array.from({ length: M + 1 }, () => new Array(N + 1).fill(0));
+
+    for (let i = 0; i < M; i++) {
+      for (let j = 0; j < N; j++) {
+        if (normalize(leftLines[i]) === normalize(rightLines[j])) {
+          dp[i + 1][j + 1] = dp[i][j] + 1;
+        } else {
+          dp[i + 1][j + 1] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+    }
+
+    let i = M;
+    let j = N;
+    const rows: { type: 'unchanged' | 'removed' | 'added'; text: string; leftNum?: number; rightNum?: number }[] = [];
+
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && normalize(leftLines[i - 1]) === normalize(rightLines[j - 1])) {
+        rows.push({
+          type: 'unchanged',
+          text: leftLines[i - 1],
+          leftNum: i,
+          rightNum: j,
+        });
+        i--;
+        j--;
+      } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+        rows.push({
+          type: 'added',
+          text: `+ ${rightLines[j - 1]}`,
+          rightNum: j,
+        });
+        j--;
+      } else if (i > 0 && (j === 0 || dp[i][j - 1] < dp[i - 1][j])) {
+        rows.push({
+          type: 'removed',
+          text: `- ${leftLines[i - 1]}`,
+          leftNum: i,
+        });
+        i--;
+      }
+    }
+
+    rows.reverse();
+
+    const stats = {
+      added: rows.filter(r => r.type === 'added').length,
+      removed: rows.filter(r => r.type === 'removed').length,
+      unchanged: rows.filter(r => r.type === 'unchanged').length,
+    };
+
+    return { rows, stats };
+  };
+
+  const { rows: diffRows, stats: diffStats } = computeDiff();
 
   // --- DNS Record parsing helper ---
   const dnsRecordsList = dnsResult?.records || dnsResult?.data?.records || (Array.isArray(dnsResult) ? dnsResult : null);
@@ -496,9 +557,10 @@ async function checkServiceHealth(port) {
         {/* Sidebar Navigation */}
         <aside className="w-64 border-r border-white/10 bg-[#07090e]/80 backdrop-blur-md p-3 space-y-1 overflow-y-auto shrink-0">
           <div className="px-3 py-2 text-[10px] font-bold text-[#94a3b8] uppercase tracking-widest">
-            Utility Tools (13 Suite)
+            Utility Tools (14 Suite)
           </div>
           {[
+            { id: 'android', label: 'Android & Scrcpy', icon: Smartphone, shortcut: 'Alt+Shift+A' },
             { id: 'markdown', label: 'Markdown Preview', icon: FileText, shortcut: 'Alt+Shift+1' },
             { id: 'json', label: 'JSON Formatter', icon: Code, shortcut: 'Alt+Shift+2' },
             { id: 'jwt', label: 'JWT Decoder', icon: Layers, shortcut: 'Alt+Shift+3' },
@@ -1168,8 +1230,88 @@ async function checkServiceHealth(port) {
           {/* Tool 10: Text Diff */}
           {activeTab === 'diff' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">Text Diff Compare</h2>
-              
+              <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">Text Diff Compare</h2>
+                  <div className="flex items-center gap-1.5 text-[11px] bg-black/40 border border-white/10 px-2 py-0.5 rounded-full">
+                    <span className="text-emerald-400 font-mono font-semibold">+{diffStats.added}</span>
+                    <span className="text-[#94a3b8]">|</span>
+                    <span className="text-rose-400 font-mono font-semibold">-{diffStats.removed}</span>
+                    <span className="text-[#94a3b8]">|</span>
+                    <span className="text-[#94a3b8] font-mono">{diffStats.unchanged} unchanged</span>
+                  </div>
+                </div>
+
+                {/* Whitespace options & Actions */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center bg-black/40 border border-white/10 rounded-xl p-0.5 text-xs">
+                    <span className="px-2 text-[10px] font-bold text-[#94a3b8] uppercase">Khoảng trắng:</span>
+                    <button
+                      type="button"
+                      onClick={() => setIgnoreWhitespace('none')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                        ignoreWhitespace === 'none'
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold'
+                          : 'text-[#94a3b8] hover:text-white'
+                      }`}
+                      title="Khớp chính xác (Standard diff)"
+                    >
+                      Khớp chính xác
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIgnoreWhitespace('trim')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                        ignoreWhitespace === 'trim'
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold'
+                          : 'text-[#94a3b8] hover:text-white'
+                      }`}
+                      title="Bỏ qua khoảng trắng đầu và cuối dòng (Trim)"
+                    >
+                      Bỏ qua Trim
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIgnoreWhitespace('all')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                        ignoreWhitespace === 'all'
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold'
+                          : 'text-[#94a3b8] hover:text-white'
+                      }`}
+                      title="Bỏ qua tất cả khoảng trắng trong dòng (Ignore all whitespace)"
+                    >
+                      Bỏ qua tất cả
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const temp = diffLeft;
+                      setDiffLeft(diffRight);
+                      setDiffRight(temp);
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Đảo ngược Original và Modified"
+                  >
+                    <RefreshCw className="w-3 h-3 text-emerald-400" />
+                    Đảo vị trí
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDiffLeft('');
+                      setDiffRight('');
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium bg-white/5 hover:bg-rose-500/10 border border-white/10 hover:border-rose-500/30 rounded-xl text-[#94a3b8] hover:text-rose-400 transition-all cursor-pointer"
+                    title="Xóa nội dung cả 2 bên"
+                  >
+                    Xóa tất cả
+                  </button>
+                </div>
+              </div>
+
               {/* Compact Input Textareas at Top */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 w-full shrink-0">
                 <div>
@@ -1196,20 +1338,45 @@ async function checkServiceHealth(port) {
 
               {/* Calculated Line Diff takes ALL remaining Viewport Height */}
               <div className="flex-1 bg-black/40 border border-white/10 rounded-2xl p-4 font-mono text-xs flex flex-col h-full min-h-0 overflow-hidden">
-                <div className="text-[10px] font-bold text-[#94a3b8] uppercase mb-2 shrink-0">CALCULATED LINE DIFF:</div>
-                <div className="flex-1 overflow-y-auto space-y-1">
-                  {diffRows.map((r, idx) => (
-                    <div
-                      key={idx}
-                      className={`px-3 py-1 rounded text-xs leading-relaxed font-mono ${
-                        r.type === 'added' ? 'bg-emerald-500/20 text-emerald-400 border-l-2 border-emerald-500' :
-                        r.type === 'removed' ? 'bg-rose-500/20 text-rose-400 border-l-2 border-rose-500' :
-                        'text-[#94a3b8]'
-                      }`}
-                    >
-                      {r.text}
+                <div className="flex justify-between items-center mb-2 shrink-0">
+                  <div className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">
+                    CALCULATED LINE DIFF {ignoreWhitespace !== 'none' && (
+                      <span className="text-emerald-400 font-normal">
+                        ({ignoreWhitespace === 'trim' ? 'Ignoring Leading/Trailing Whitespace' : 'Ignoring All Whitespace'})
+                      </span>
+                    )}:
+                  </div>
+                  {diffRows.length > 0 && (
+                    <div className="text-[10px] text-[#64748b]">
+                      Showing {diffRows.length} line(s)
                     </div>
-                  ))}
+                  )}
+                </div>
+                <div className="flex-1 overflow-y-auto space-y-1 pr-1 select-text">
+                  {diffRows.length === 0 ? (
+                    <div className="text-center py-8 text-[#64748b] italic">
+                      No text to compare. Paste original & modified text above.
+                    </div>
+                  ) : (
+                    diffRows.map((r, idx) => (
+                      <div
+                        key={idx}
+                        className={`flex items-start px-3 py-1 rounded text-xs leading-relaxed font-mono ${
+                          r.type === 'added' ? 'bg-emerald-500/20 text-emerald-400 border-l-2 border-emerald-500' :
+                          r.type === 'removed' ? 'bg-rose-500/20 text-rose-400 border-l-2 border-rose-500' :
+                          'text-[#94a3b8] hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="w-16 shrink-0 flex items-center justify-between pr-3 select-none text-[10px] font-mono text-[#64748b] border-r border-white/5 mr-3">
+                          <span className="w-7 text-right">{r.leftNum ?? ''}</span>
+                          <span className="w-7 text-right">{r.rightNum ?? ''}</span>
+                        </div>
+                        <div className="flex-1 whitespace-pre-wrap break-all">
+                          {r.text}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -1308,6 +1475,9 @@ async function checkServiceHealth(port) {
               </div>
             </div>
           )}
+
+          {/* Tool 14: Android Wireless Debugging & Scrcpy */}
+          {activeTab === 'android' && <AndroidTool />}
         </main>
       </div>
     </div>

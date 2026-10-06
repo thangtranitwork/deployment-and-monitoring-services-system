@@ -3,9 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"crypto/hmac"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -13,9 +13,13 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -216,7 +220,6 @@ func hmacHandler(w http.ResponseWriter, r *http.Request) {
 		CurlCmd:    curlBuilder.String(),
 	})
 }
-
 
 func curlProxyHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -427,7 +430,7 @@ func queryWhois(domain string) (string, error) {
 
 	tld := parts[len(parts)-1]
 	whoisServer := tld + ".whois-servers.net"
-	
+
 	switch tld {
 	case "vn":
 		whoisServer = "whois.vnnic.vn"
@@ -457,13 +460,13 @@ func queryWhois(domain string) (string, error) {
 
 	conn.Write([]byte(domain + "\r\n"))
 	conn.SetReadDeadline(time.Now().Add(10 * time.Second))
-	
+
 	var buf bytes.Buffer
 	_, err = io.Copy(&buf, conn)
 	if err != nil {
 		return "", err
 	}
-	
+
 	return buf.String(), nil
 }
 
@@ -999,4 +1002,548 @@ func sqlPreviewHandler(w http.ResponseWriter, r *http.Request) {
 	resp.Success = false
 	resp.Error = "Unsupported SQL operation. Supported: SELECT, UPDATE, INSERT, DELETE, REPLACE."
 	json.NewEncoder(w).Encode(resp)
+}
+
+// --- Android Wireless Debugging & Scrcpy Handlers ---
+
+type AndroidDevice struct {
+	Serial         string `json:"serial"`
+	State          string `json:"state"` // device, offline, unauthorized
+	Product        string `json:"product,omitempty"`
+	Model          string `json:"model,omitempty"`
+	Device         string `json:"device,omitempty"`
+	TransportID    string `json:"transport_id,omitempty"`
+	MarketName     string `json:"market_name,omitempty"`
+	Manufacturer   string `json:"manufacturer,omitempty"`
+	AndroidVersion string `json:"android_version,omitempty"`
+	BatteryLevel   int    `json:"battery_level,omitempty"`
+	IsWireless     bool   `json:"is_wireless"`
+	ScrcpyRunning  bool   `json:"scrcpy_running"`
+}
+
+type AndroidDevicesResponse struct {
+	AdbInstalled    bool            `json:"adb_installed"`
+	ScrcpyInstalled bool            `json:"scrcpy_installed"`
+	Devices         []AndroidDevice `json:"devices"`
+	Error           string          `json:"error,omitempty"`
+}
+
+type AndroidConnectRequest struct {
+	Address string `json:"address"`
+}
+
+type AndroidPairRequest struct {
+	Address string `json:"address"`
+	Code    string `json:"code"`
+}
+
+type AndroidTcpipRequest struct {
+	Serial string `json:"serial"`
+	Port   int    `json:"port"`
+}
+
+type AndroidActionResponse struct {
+	Success bool   `json:"success"`
+	Output  string `json:"output,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
+
+type AndroidScrcpyStartRequest struct {
+	Serial        string `json:"serial"`
+	TurnScreenOff bool   `json:"turn_screen_off"`
+	StayAwake     bool   `json:"stay_awake"`
+	NoAudio       bool   `json:"no_audio"`
+	ReadOnly      bool   `json:"readonly"`
+	AlwaysOnTop   bool   `json:"always_on_top"`
+	Fullscreen    bool   `json:"fullscreen"`
+	MaxSize       int    `json:"max_size"`
+	BitRate       string `json:"bit_rate"`
+}
+
+type AndroidCommandRequest struct {
+	Serial string `json:"serial"`
+	Action string `json:"action"` // home, back, power, volume_up, volume_down, wake, open_url, reboot
+	Value  string `json:"value,omitempty"`
+}
+
+var (
+	scrcpyMu   sync.Mutex
+	scrcpyCmds = make(map[string]*exec.Cmd)
+)
+
+func getGuiEnviron() []string {
+	env := os.Environ()
+	hasDisplay, hasWayland, hasXdg := false, false, false
+
+	for _, e := range env {
+		if strings.HasPrefix(e, "DISPLAY=") {
+			hasDisplay = true
+		}
+		if strings.HasPrefix(e, "WAYLAND_DISPLAY=") {
+			hasWayland = true
+		}
+		if strings.HasPrefix(e, "XDG_RUNTIME_DIR=") {
+			hasXdg = true
+		}
+	}
+
+	if !hasDisplay {
+		env = append(env, "DISPLAY=:0")
+	}
+	if !hasWayland {
+		env = append(env, "WAYLAND_DISPLAY=wayland-0")
+	}
+	if !hasXdg {
+		env = append(env, "XDG_RUNTIME_DIR=/run/user/1000")
+	}
+	return env
+}
+
+func isScrcpyRunningForDevice(serial string) bool {
+	scrcpyMu.Lock()
+	defer scrcpyMu.Unlock()
+
+	if cmd, ok := scrcpyCmds[serial]; ok && cmd != nil && cmd.Process != nil {
+		if cmd.ProcessState == nil || !cmd.ProcessState.Exited() {
+			if err := cmd.Process.Signal(syscall.Signal(0)); err == nil {
+				return true
+			}
+		}
+		delete(scrcpyCmds, serial)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "pgrep", "-a", "scrcpy").Output()
+	if err == nil {
+		outStr := string(out)
+		if serial != "" && strings.Contains(outStr, serial) {
+			return true
+		}
+		lines := strings.Split(strings.TrimSpace(outStr), "\n")
+		for _, line := range lines {
+			if serial != "" && strings.Contains(line, serial) {
+				return true
+			}
+			if !strings.Contains(line, "-s ") && len(lines) == 1 && strings.Contains(line, "scrcpy") {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func stopScrcpyForDevice(serial string) {
+	scrcpyMu.Lock()
+	if cmd, ok := scrcpyCmds[serial]; ok && cmd != nil && cmd.Process != nil {
+		_ = cmd.Process.Kill()
+		delete(scrcpyCmds, serial)
+	}
+	scrcpyMu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if serial != "" {
+		_ = exec.CommandContext(ctx, "pkill", "-f", "scrcpy.*"+serial).Run()
+	} else {
+		_ = exec.CommandContext(ctx, "pkill", "scrcpy").Run()
+	}
+}
+
+func androidDevicesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_, errAdb := exec.LookPath("adb")
+	_, errScrcpy := exec.LookPath("scrcpy")
+
+	resp := AndroidDevicesResponse{
+		AdbInstalled:    errAdb == nil,
+		ScrcpyInstalled: errScrcpy == nil,
+		Devices:         []AndroidDevice{},
+	}
+
+	if errAdb != nil {
+		resp.Error = "ADB is not installed or not found in PATH."
+		json.NewEncoder(w).Encode(resp)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "adb", "devices", "-l")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		resp.Error = fmt.Sprintf("Failed to run adb devices: %v (%s)", err, strings.TrimSpace(string(out)))
+		json.NewEncoder(w).Encode(resp)
+		return
+	}
+
+	lines := strings.Split(string(out), "\n")
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "List of devices") || strings.HasPrefix(line, "*") {
+			continue
+		}
+
+		parts := strings.Fields(line)
+		if len(parts) < 2 {
+			continue
+		}
+
+		dev := AndroidDevice{
+			Serial:     parts[0],
+			State:      parts[1],
+			IsWireless: strings.Contains(parts[0], ":"),
+		}
+
+		for _, p := range parts[2:] {
+			if strings.HasPrefix(p, "product:") {
+				dev.Product = strings.TrimPrefix(p, "product:")
+			} else if strings.HasPrefix(p, "model:") {
+				dev.Model = strings.TrimPrefix(p, "model:")
+			} else if strings.HasPrefix(p, "device:") {
+				dev.Device = strings.TrimPrefix(p, "device:")
+			} else if strings.HasPrefix(p, "transport_id:") {
+				dev.TransportID = strings.TrimPrefix(p, "transport_id:")
+			}
+		}
+
+		dev.ScrcpyRunning = isScrcpyRunningForDevice(dev.Serial)
+
+		// Fetch rich device info if device is online
+		if dev.State == "device" {
+			infoCtx, infoCancel := context.WithTimeout(context.Background(), 2*time.Second)
+			infoCmd := exec.CommandContext(infoCtx, "adb", "-s", dev.Serial, "shell",
+				"getprop ro.product.manufacturer; getprop ro.product.marketname; getprop ro.build.version.release; dumpsys battery | grep -m 1 level")
+			if infoOut, err := infoCmd.Output(); err == nil {
+				infoLines := strings.Split(string(infoOut), "\n")
+				if len(infoLines) > 0 {
+					dev.Manufacturer = strings.TrimSpace(infoLines[0])
+				}
+				if len(infoLines) > 1 {
+					dev.MarketName = strings.TrimSpace(infoLines[1])
+				}
+				if len(infoLines) > 2 {
+					dev.AndroidVersion = strings.TrimSpace(infoLines[2])
+				}
+				if len(infoLines) > 3 {
+					batLine := strings.TrimSpace(infoLines[3])
+					if idx := strings.Index(batLine, "level:"); idx != -1 {
+						valStr := strings.TrimSpace(batLine[idx+6:])
+						if batVal, err := strconv.Atoi(valStr); err == nil {
+							dev.BatteryLevel = batVal
+						}
+					}
+				}
+			}
+			infoCancel()
+		}
+
+		resp.Devices = append(resp.Devices, dev)
+	}
+
+	json.NewEncoder(w).Encode(resp)
+}
+
+func androidConnectHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AndroidConnectRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Address) == "" {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: "Address (IP:Port) is required"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "adb", "connect", strings.TrimSpace(req.Address))
+	out, err := cmd.CombinedOutput()
+	outStr := strings.TrimSpace(string(out))
+
+	if err != nil || strings.Contains(strings.ToLower(outStr), "failed") || strings.Contains(strings.ToLower(outStr), "unable") {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Output: outStr, Error: fmt.Sprintf("Connect failed: %s", outStr)})
+		return
+	}
+
+	json.NewEncoder(w).Encode(AndroidActionResponse{Success: true, Output: outStr})
+}
+
+func androidPairHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AndroidPairRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Address) == "" || strings.TrimSpace(req.Code) == "" {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: "Address (IP:Port) and Pairing Code are required"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "adb", "pair", strings.TrimSpace(req.Address), strings.TrimSpace(req.Code))
+	out, err := cmd.CombinedOutput()
+	outStr := strings.TrimSpace(string(out))
+
+	if err != nil || !strings.Contains(strings.ToLower(outStr), "success") {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Output: outStr, Error: fmt.Sprintf("Pair failed: %s", outStr)})
+		return
+	}
+
+	json.NewEncoder(w).Encode(AndroidActionResponse{Success: true, Output: outStr})
+}
+
+func androidDisconnectHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AndroidConnectRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	var cmd *exec.Cmd
+	if strings.TrimSpace(req.Address) != "" {
+		cmd = exec.CommandContext(ctx, "adb", "disconnect", strings.TrimSpace(req.Address))
+	} else {
+		cmd = exec.CommandContext(ctx, "adb", "disconnect")
+	}
+
+	out, err := cmd.CombinedOutput()
+	outStr := strings.TrimSpace(string(out))
+	if err != nil {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Output: outStr, Error: err.Error()})
+		return
+	}
+
+	json.NewEncoder(w).Encode(AndroidActionResponse{Success: true, Output: outStr})
+}
+
+func androidTcpipHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AndroidTcpipRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: "Invalid request payload"})
+		return
+	}
+
+	port := req.Port
+	if port <= 0 {
+		port = 5555
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	var cmd *exec.Cmd
+	if strings.TrimSpace(req.Serial) != "" {
+		cmd = exec.CommandContext(ctx, "adb", "-s", strings.TrimSpace(req.Serial), "tcpip", strconv.Itoa(port))
+	} else {
+		cmd = exec.CommandContext(ctx, "adb", "tcpip", strconv.Itoa(port))
+	}
+
+	out, err := cmd.CombinedOutput()
+	outStr := strings.TrimSpace(string(out))
+	if err != nil {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Output: outStr, Error: fmt.Sprintf("Failed to enable TCP/IP: %v", err)})
+		return
+	}
+
+	json.NewEncoder(w).Encode(AndroidActionResponse{Success: true, Output: outStr})
+}
+
+func androidScrcpyStartHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AndroidScrcpyStartRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: "Invalid request payload"})
+		return
+	}
+
+	args := []string{}
+	if strings.TrimSpace(req.Serial) != "" {
+		args = append(args, "-s", strings.TrimSpace(req.Serial))
+	}
+	if req.TurnScreenOff {
+		args = append(args, "-S")
+	}
+	if req.StayAwake {
+		args = append(args, "-w")
+	}
+	if req.NoAudio {
+		args = append(args, "--no-audio")
+	}
+	if req.ReadOnly {
+		args = append(args, "--no-control")
+	}
+	if req.AlwaysOnTop {
+		args = append(args, "--always-on-top")
+	}
+	if req.Fullscreen {
+		args = append(args, "--fullscreen")
+	}
+	if req.MaxSize > 0 {
+		args = append(args, "-m", strconv.Itoa(req.MaxSize))
+	}
+	if strings.TrimSpace(req.BitRate) != "" {
+		args = append(args, "-b", strings.TrimSpace(req.BitRate))
+	}
+
+	cmd := exec.Command("scrcpy", args...)
+	cmd.Env = getGuiEnviron()
+
+	var outBuf bytes.Buffer
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &outBuf
+
+	if err := cmd.Start(); err != nil {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: fmt.Sprintf("Failed to launch scrcpy: %v", err)})
+		return
+	}
+
+	scrcpyMu.Lock()
+	scrcpyCmds[req.Serial] = cmd
+	scrcpyMu.Unlock()
+
+	go func() {
+		_ = cmd.Wait()
+		scrcpyMu.Lock()
+		if scrcpyCmds[req.Serial] == cmd {
+			delete(scrcpyCmds, req.Serial)
+		}
+		scrcpyMu.Unlock()
+	}()
+
+	json.NewEncoder(w).Encode(AndroidActionResponse{Success: true, Output: fmt.Sprintf("Scrcpy started (PID: %d)", cmd.Process.Pid)})
+}
+
+func androidScrcpyStopHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AndroidScrcpyStartRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
+
+	stopScrcpyForDevice(req.Serial)
+	json.NewEncoder(w).Encode(AndroidActionResponse{Success: true, Output: "Scrcpy stopped"})
+}
+
+func androidScreenshotHandler(w http.ResponseWriter, r *http.Request) {
+	serial := strings.TrimSpace(r.URL.Query().Get("serial"))
+
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	var cmd *exec.Cmd
+	if serial != "" {
+		cmd = exec.CommandContext(ctx, "adb", "-s", serial, "exec-out", "screencap", "-p")
+	} else {
+		cmd = exec.CommandContext(ctx, "adb", "exec-out", "screencap", "-p")
+	}
+
+	var imgBuf bytes.Buffer
+	cmd.Stdout = &imgBuf
+	var errBuf bytes.Buffer
+	cmd.Stderr = &errBuf
+
+	if err := cmd.Run(); err != nil || imgBuf.Len() == 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(AndroidActionResponse{
+			Success: false,
+			Error:   fmt.Sprintf("Failed to capture screenshot: %v (%s)", err, strings.TrimSpace(errBuf.String())),
+		})
+		return
+	}
+
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.Copy(w, &imgBuf)
+}
+
+func androidCommandHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AndroidCommandRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: "Invalid request payload"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	baseArgs := []string{}
+	if strings.TrimSpace(req.Serial) != "" {
+		baseArgs = append(baseArgs, "-s", strings.TrimSpace(req.Serial))
+	}
+
+	var cmdArgs []string
+	switch req.Action {
+	case "home":
+		cmdArgs = append(baseArgs, "shell", "input", "keyevent", "3")
+	case "back":
+		cmdArgs = append(baseArgs, "shell", "input", "keyevent", "4")
+	case "power":
+		cmdArgs = append(baseArgs, "shell", "input", "keyevent", "26")
+	case "wake":
+		cmdArgs = append(baseArgs, "shell", "input", "keyevent", "224")
+	case "volume_up":
+		cmdArgs = append(baseArgs, "shell", "input", "keyevent", "24")
+	case "volume_down":
+		cmdArgs = append(baseArgs, "shell", "input", "keyevent", "25")
+	case "open_url":
+		urlVal := strings.TrimSpace(req.Value)
+		if urlVal == "" {
+			json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: "URL value is required"})
+			return
+		}
+		cmdArgs = append(baseArgs, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", urlVal)
+	case "reboot":
+		cmdArgs = append(baseArgs, "reboot")
+	default:
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Error: fmt.Sprintf("Unsupported action: %s", req.Action)})
+		return
+	}
+
+	cmd := exec.CommandContext(ctx, "adb", cmdArgs...)
+	out, err := cmd.CombinedOutput()
+	outStr := strings.TrimSpace(string(out))
+	if err != nil {
+		json.NewEncoder(w).Encode(AndroidActionResponse{Success: false, Output: outStr, Error: err.Error()})
+		return
+	}
+
+	json.NewEncoder(w).Encode(AndroidActionResponse{Success: true, Output: outStr})
 }
