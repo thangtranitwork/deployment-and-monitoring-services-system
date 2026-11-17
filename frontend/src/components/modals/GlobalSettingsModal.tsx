@@ -187,13 +187,13 @@ export const GlobalSettingsModal: React.FC<GlobalSettingsModalProps> = ({
 
         {/* Modal Nav Tabs (Sleek Pills Design) */}
         <div className="px-6 py-3 border-b border-white/10 bg-black/30 flex justify-between items-center shrink-0">
-          <div className="flex gap-2 p-1 bg-black/40 border border-white/10 rounded-2xl">
+          <div className="segmented-tab-container flex items-center gap-1.5 p-1 bg-black/40 border border-white/10 rounded-2xl">
             <button
               type="button"
               onClick={() => setActiveTab('core')}
-              className={`px-5 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer outline-none ${
+              className={`segmented-tab-btn px-5 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer outline-none ${
                 activeTab === 'core'
-                  ? 'bg-emerald-500 text-white shadow-lg'
+                  ? 'segmented-tab-active bg-emerald-500 text-white shadow-lg'
                   : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
               }`}
             >
@@ -202,9 +202,9 @@ export const GlobalSettingsModal: React.FC<GlobalSettingsModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('deploy')}
-              className={`px-5 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer outline-none ${
+              className={`segmented-tab-btn px-5 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer outline-none ${
                 activeTab === 'deploy'
-                  ? 'bg-emerald-500 text-white shadow-lg'
+                  ? 'segmented-tab-active bg-emerald-500 text-white shadow-lg'
                   : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
               }`}
             >
@@ -273,7 +273,7 @@ export const GlobalSettingsModal: React.FC<GlobalSettingsModalProps> = ({
                             key={ws.id}
                             onClick={() => handleSelectWorkspace(ws.id)}
                             className={`border-b border-white/5 cursor-pointer transition-all ${
-                              isSelected ? 'bg-emerald-500/15 font-semibold text-white' : 'hover:bg-white/5 text-[#94a3b8]'
+                              isSelected ? 'is-selected bg-emerald-500/15 font-semibold text-white' : 'hover:bg-white/5 text-[#94a3b8]'
                             }`}
                           >
                             <td className="p-3 text-center">
@@ -285,9 +285,11 @@ export const GlobalSettingsModal: React.FC<GlobalSettingsModalProps> = ({
                                 className="accent-emerald-500 cursor-pointer"
                               />
                             </td>
-                            <td className="p-3 font-bold text-white flex items-center gap-2">
-                              <Folder className="w-4 h-4 text-emerald-400 shrink-0" />
-                              {ws.name}
+                            <td className="p-3 font-bold text-white">
+                              <div className="flex items-center gap-2">
+                                <Folder className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <span>{ws.name}</span>
+                              </div>
                             </td>
                             <td className="p-3 font-mono text-[#94a3b8] truncate max-w-[350px]">{ws.path}</td>
                             <td className="p-3 text-right">

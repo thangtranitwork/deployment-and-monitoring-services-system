@@ -128,48 +128,7 @@ export const BackgroundCanvas: React.FC<BackgroundCanvasProps> = ({ isLightMode 
       ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
 
       if (document.body.classList.contains('light-theme')) {
-        const cos45 = 0.7071;
-        const sin45 = 0.7071;
-
-        lightMeteors.forEach((m) => {
-          const tailX = m.x - m.length * cos45;
-          const tailY = m.y - m.length * sin45;
-
-          const grad = ctx!.createLinearGradient(tailX, tailY, m.x, m.y);
-          grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-          grad.addColorStop(0.6, hexToRgba(m.color, m.opacity * 0.35));
-          grad.addColorStop(1, hexToRgba(m.color, m.opacity));
-
-          ctx!.beginPath();
-          ctx!.moveTo(tailX, tailY);
-          ctx!.lineTo(m.x, m.y);
-          ctx!.lineWidth = m.thickness;
-          ctx!.strokeStyle = grad;
-          ctx!.lineCap = 'round';
-          ctx!.stroke();
-
-          ctx!.fillStyle = m.color;
-          ctx!.globalAlpha = m.opacity;
-          ctx!.beginPath();
-          ctx!.arc(m.x, m.y, m.thickness * 1.2, 0, Math.PI * 2);
-          ctx!.fill();
-          ctx!.globalAlpha = 1.0;
-
-          m.x += m.speed * cos45;
-          m.y += m.speed * sin45;
-
-          if (m.x > canvas!.width + 200 || m.y > canvas!.height + 200) {
-            if (Math.random() < 0.5) {
-              m.x = Math.random() * (canvas!.width + 200) - 200;
-              m.y = -60;
-            } else {
-              m.x = -60;
-              m.y = Math.random() * (canvas!.height + 200) - 200;
-            }
-            m.color = LIGHT_METEOR_COLORS[Math.floor(Math.random() * LIGHT_METEOR_COLORS.length)];
-          }
-        });
-
+        // Neo-Brutalism Mode: Pure clean retro canvas with crisp dot matrix
         animFrameId = requestAnimationFrame(animateCanvas);
         return;
       }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Service, WorkspaceItem } from '../types';
 
 interface DeploymentPanelProps {
@@ -72,16 +73,19 @@ export const DeploymentPanel: React.FC<DeploymentPanelProps> = ({
       <div className="p-5 rounded-xl border border-[#232a3f]/75 bg-[#111520]/65 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.25)] flex flex-col gap-4">
         <div className="flex justify-between items-center text-xs border-b border-[#232a3f]/50 pb-3">
           <div className="flex items-center gap-2">
-            <span className="text-[#94a3b8]">Workspace:</span>
-            <select
-              value={activeWorkspaceId}
-              onChange={(e) => onWorkspaceChange(e.target.value)}
-              className="bg-[#0a0d14]/70 border border-[#232a3f]/75 rounded px-2.5 py-1 text-[#f1f5f9] text-xs font-semibold focus:outline-none focus:border-[#10b981]"
-            >
-              {workspaces.map(w => (
-                <option key={w.id} value={w.id}>{w.name}</option>
-              ))}
-            </select>
+            <span className="text-[#94a3b8] font-bold">Workspace:</span>
+            <div className="relative inline-flex items-center">
+              <select
+                value={activeWorkspaceId}
+                onChange={(e) => onWorkspaceChange(e.target.value)}
+                className="bg-[#0a0d14]/70 border border-[#232a3f]/75 rounded-lg pl-3 pr-8 py-1 text-[#f1f5f9] text-xs font-bold focus:outline-none focus:border-[#10b981] cursor-pointer appearance-none"
+              >
+                {workspaces.map(w => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-black dark:text-[#94a3b8] pointer-events-none absolute right-2.5" />
+            </div>
           </div>
 
           <div className="text-[#94a3b8]">
@@ -94,13 +98,13 @@ export const DeploymentPanel: React.FC<DeploymentPanelProps> = ({
           {/* Environment Switcher */}
           <div className="flex flex-col gap-1.5">
             <div className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">ENVIRONMENT</div>
-            <div className="flex items-center gap-1.5 p-1 rounded-lg bg-[#0a0d14]/70 border border-[#232a3f]/75">
+            <div className="segmented-tab-container flex items-center gap-1.5 p-1 rounded-lg bg-[#0a0d14]/70 border border-[#232a3f]/75">
               <button
                 type="button"
                 onClick={() => onEnvChange('Development')}
-                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                className={`segmented-tab-btn px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
                   currentEnv === 'Development'
-                    ? 'bg-[#10b981] text-[#05070a] shadow-[0_2px_8px_rgba(16,185,129,0.3)]'
+                    ? 'segmented-tab-active bg-[#10b981] text-[#05070a] shadow-[0_2px_8px_rgba(16,185,129,0.3)]'
                     : 'text-[#94a3b8] hover:text-[#f1f5f9]'
                 }`}
               >
@@ -110,9 +114,9 @@ export const DeploymentPanel: React.FC<DeploymentPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onEnvChange('Staging')}
-                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                className={`segmented-tab-btn px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
                   currentEnv === 'Staging'
-                    ? 'bg-[#10b981] text-[#05070a] shadow-[0_2px_8px_rgba(16,185,129,0.3)]'
+                    ? 'segmented-tab-active bg-[#10b981] text-[#05070a] shadow-[0_2px_8px_rgba(16,185,129,0.3)]'
                     : 'text-[#94a3b8] hover:text-[#f1f5f9]'
                 }`}
               >
@@ -123,9 +127,9 @@ export const DeploymentPanel: React.FC<DeploymentPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onEnvChange('Production')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                  className={`segmented-tab-btn px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
                     currentEnv === 'Production'
-                      ? 'bg-[#ef4444] text-white shadow-[0_2px_8px_rgba(239,68,68,0.3)]'
+                      ? 'segmented-tab-active bg-[#ef4444] text-white shadow-[0_2px_8px_rgba(239,68,68,0.3)]'
                       : 'text-[#94a3b8] hover:text-[#f1f5f9]'
                   }`}
                 >

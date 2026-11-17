@@ -127,10 +127,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <button
           type="button"
           onClick={onToggleTheme}
-          title="Shortcut: Alt+Shift+T"
+          title={isLightMode ? "Đổi sang Cyber Dark 🌙 (Alt+Shift+T)" : "Đổi sang Neo-Brutalism 🎨 (Alt+Shift+T)"}
           className="p-2 rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
         >
-          🌓
+          {isLightMode ? '🌙' : '🎨'}
         </button>
 
         <button
