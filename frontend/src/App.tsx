@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { BackgroundCanvas } from './components/BackgroundCanvas';
 import { HeaderBar } from './components/HeaderBar';
@@ -78,6 +78,7 @@ export const App: React.FC = () => {
   const [multiWebviewTargetServices, setMultiWebviewTargetServices] = useState<string[] | null>(null);
   const [pendingDeployMsg, setPendingDeployMsg] = useState<string>('');
   const [vpnState, setVpnState] = useState<string>('disconnected');
+  const vpnTogglePendingRef = useRef<boolean>(false);
 
   const checkVPNStatus = async () => {
     try {
@@ -90,6 +91,87 @@ export const App: React.FC = () => {
       }
     } catch {
       // ignore
+    }
+  };
+
+  const toggleVPNConnection = async () => {
+    if (vpnTogglePendingRef.current) return;
+    vpnTogglePendingRef.current = true;
+
+    try {
+      let currentStatus = vpnState;
+      try {
+        const statusRes = await fetch('/api/status');
+        if (statusRes.ok) {
+          const statusData = await statusRes.json();
+          if (statusData?.status) {
+            currentStatus = statusData.status;
+          }
+        }
+      } catch {
+        // use local vpnState if status check fails
+      }
+
+      if (currentStatus === 'connected' || currentStatus === 'connecting') {
+        await fetch('/api/disconnect', { method: 'POST' });
+        setVpnState('disconnected');
+        return;
+      }
+
+      const customDir = localStorage.getItem('vpn_custom_dir') || '';
+      const savedProfile = localStorage.getItem('vpn_selected_profile') || '';
+      const savedAccId = localStorage.getItem('vpn_selected_account_id');
+
+      const [cfgRes, accRes] = await Promise.all([
+        fetch(`/api/configs${customDir ? `?custom_dir=${encodeURIComponent(customDir)}` : ''}`),
+        fetch('/api/accounts')
+      ]);
+
+      const configs = cfgRes.ok ? ((await cfgRes.json()) || []) : [];
+      const accounts = accRes.ok ? ((await accRes.json()) || []) : [];
+
+      const matchedCfg =
+        configs.find((c: any) => c.name === savedProfile || c.path === savedProfile) ||
+        configs[0];
+
+      const matchedAcc = savedAccId
+        ? accounts.find((a: any) => a.id === savedAccId)
+        : savedAccId === null
+        ? accounts[0]
+        : null;
+
+      const configPath = matchedCfg?.path || savedProfile;
+      const configName = matchedCfg?.name || savedProfile;
+      const username = matchedAcc?.username || matchedCfg?.saved_username || '';
+      const password = matchedAcc?.password || matchedCfg?.saved_password || '';
+
+      if (!configPath || !username || !password) {
+        setIsVPNOpen(true);
+        return;
+      }
+
+      setVpnState('connecting');
+      const connectRes = await fetch('/api/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          config_path: configPath,
+          config_name: configName,
+          username,
+          password,
+          save_credentials: false
+        })
+      });
+
+      if (!connectRes.ok) {
+        setVpnState('disconnected');
+        setIsVPNOpen(true);
+      }
+    } catch {
+      setVpnState('disconnected');
+      setIsVPNOpen(true);
+    } finally {
+      vpnTogglePendingRef.current = false;
     }
   };
 
@@ -224,7 +306,7 @@ export const App: React.FC = () => {
             break;
           case 'U':
             e.preventDefault();
-            setIsVPNOpen(prev => !prev);
+            toggleVPNConnection();
             break;
           case 'S':
             e.preventDefault();
@@ -598,6 +680,12 @@ export const App: React.FC = () => {
     }
   };
 
+  const activeWorkspace =
+    settings.workspaces?.find(w => w.id === activeWorkspaceId) || settings.workspaces?.[0];
+  const resolvedDevAgentUrl = activeWorkspace?.dev_agent_url || settings.dev_agent_url;
+  const resolvedStgAgentUrl = activeWorkspace?.stg_agent_url || settings.stg_agent_url;
+  const resolvedProdAgentUrl = activeWorkspace?.prod_agent_url || settings.prod_agent_url;
+
   return (
     <>
       <Routes>
@@ -614,9 +702,9 @@ export const App: React.FC = () => {
             <WebviewLogsPage
               services={services}
               currentEnv={currentEnv}
-              devAgentUrl={settings.dev_agent_url}
-              stgAgentUrl={settings.stg_agent_url}
-              prodAgentUrl={settings.prod_agent_url}
+              devAgentUrl={resolvedDevAgentUrl}
+              stgAgentUrl={resolvedStgAgentUrl}
+              prodAgentUrl={resolvedProdAgentUrl}
               onBackToDashboard={() => navigate('/')}
             />
           }
@@ -626,7 +714,7 @@ export const App: React.FC = () => {
         <Route
         path="*"
         element={
-          <div className="flex flex-col h-screen w-screen overflow-hidden text-[#f1f5f9] font-sans antialiased">
+          <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--bg-body)] text-[var(--text-main)] font-sans antialiased">
             <BackgroundCanvas isLightMode={isLightMode} />
 
             <HeaderBar
@@ -656,7 +744,7 @@ export const App: React.FC = () => {
                 onOpenSingleWebviewLog={handleOpenSingleWebviewLog}
               />
 
-              <main className="flex-1 p-6 flex flex-col gap-5 overflow-hidden">
+              <main className="flex-1 p-4 flex flex-col gap-3 overflow-hidden bg-[var(--bg-body)]">
                 <DeploymentPanel
                   selectedService={selectedService}
                   workspaces={settings.workspaces || []}
@@ -729,6 +817,9 @@ export const App: React.FC = () => {
             <HealthMonitorModal
               isOpen={isHealthOpen}
               onClose={() => setIsHealthOpen(false)}
+              devAgentUrl={resolvedDevAgentUrl}
+              stgAgentUrl={resolvedStgAgentUrl}
+              prodAgentUrl={resolvedProdAgentUrl}
             />
 
             <ShortcutsModal
@@ -748,9 +839,9 @@ export const App: React.FC = () => {
               onClose={() => setIsMultiWebviewLogsOpen(false)}
               services={services}
               currentEnv={currentEnv}
-              devAgentUrl={settings.dev_agent_url}
-              stgAgentUrl={settings.stg_agent_url}
-              prodAgentUrl={settings.prod_agent_url}
+              devAgentUrl={resolvedDevAgentUrl}
+              stgAgentUrl={resolvedStgAgentUrl}
+              prodAgentUrl={resolvedProdAgentUrl}
               initialFocusService={webviewFocusService}
               targetServiceNames={multiWebviewTargetServices}
             />

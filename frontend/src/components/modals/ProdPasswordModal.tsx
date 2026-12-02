@@ -31,42 +31,42 @@ export const ProdPasswordModal: React.FC<ProdPasswordModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[110] bg-black/90 flex items-center justify-center p-4">
-      <div className="bg-[#111520] border-2 border-rose-500/50 rounded-2xl w-full max-w-md p-6 shadow-[0_0_50px_rgba(244,63,94,0.3)] text-[#f1f5f9] space-y-4">
-        <div className="flex items-center gap-3 text-rose-500 font-bold text-base border-b border-rose-500/30 pb-3">
-          <ShieldAlert className="w-6 h-6 animate-pulse" />
+    <div className="fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4">
+      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-lg w-full max-w-md p-5 text-[var(--text-main)] space-y-4">
+        <div className="flex items-center gap-2.5 text-rose-400 font-semibold text-sm border-b border-[var(--border)] pb-3">
+          <ShieldAlert className="w-5 h-5" />
           <span>Production Security Password Verification</span>
         </div>
 
-        <p className="text-xs text-[#94a3b8] leading-relaxed">
+        <p className="text-xs text-[var(--text-dim)] leading-relaxed">
           You are triggering a sensitive operation on <strong className="text-rose-400">PRODUCTION ({targetAction})</strong>. Please verify your administrative password to proceed.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-[11px] font-bold text-[#94a3b8] uppercase block mb-1">Production Password</label>
+            <label className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase block mb-1.5">Production Password</label>
             <input
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Enter master production password"
               autoFocus
-              className="w-full text-xs py-2 px-3 bg-[#0a0d14] border border-rose-500/40 rounded-lg text-white focus:outline-none focus:border-rose-500"
+              className="w-full text-xs py-2 px-3 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-white focus:outline-none focus:border-[var(--border-strong)] font-mono"
             />
-            {error && <div className="text-[11px] text-rose-400 font-bold mt-1">{error}</div>}
+            {error && <div className="text-[11px] text-rose-400 font-medium mt-1">{error}</div>}
           </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 text-xs font-semibold rounded-lg border border-[#232a3f]/75 text-[#94a3b8] hover:text-white"
+              className="flex-1 py-2 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-white cursor-pointer transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 py-2 text-xs font-bold rounded-lg bg-rose-500 hover:bg-rose-600 text-white shadow-lg cursor-pointer"
+              className="flex-1 py-2 text-xs font-semibold rounded-md bg-rose-600 hover:bg-rose-500 text-white cursor-pointer transition"
             >
               Confirm & Execute
             </button>

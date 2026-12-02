@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Smartphone,
+  Home,
   Wifi,
   WifiOff,
   Play,
@@ -348,24 +349,24 @@ export const AndroidTool: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden text-slate-200">
+    <div className="flex-1 flex flex-col space-y-3 w-full h-full min-h-0 overflow-y-auto text-[var(--text-main)] custom-scrollbar pr-1">
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white/5 border border-white/10 p-3.5 rounded-2xl backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-            <Smartphone className="w-5 h-5" />
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0 bg-[var(--bg-card)] border border-[var(--border)] px-4 py-2.5 rounded-md">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)] flex items-center justify-center text-[var(--text-main)]">
+            <Smartphone className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-white tracking-wide">
-                Android Wireless Debugging & Scrcpy Manager
+              <h2 className="text-xs font-semibold text-[var(--text-main)] tracking-tight">
+                Android Wireless Debugging & Scrcpy
               </h2>
-              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--bg-elevated)] text-[var(--text-dim)] border border-[var(--border)]">
                 ADB Studio
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
-              Kết nối gỡ lỗi không dây, chiếu màn hình và điều khiển điện thoại từ xa bằng Scrcpy.
+            <p className="text-[11px] text-[var(--text-dim)]">
+              Kết nối gỡ lỗi không dây, chiếu màn hình và điều khiển thiết bị qua Scrcpy.
             </p>
           </div>
         </div>
@@ -376,7 +377,7 @@ export const AndroidTool: React.FC = () => {
           <div
             className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg flex items-center gap-1.5 border ${
               adbInstalled
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border-[var(--border-strong)]'
                 : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
             }`}
           >
@@ -388,7 +389,7 @@ export const AndroidTool: React.FC = () => {
           <div
             className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg flex items-center gap-1.5 border ${
               scrcpyInstalled
-                ? 'bg-teal-500/10 text-teal-400 border-teal-500/30'
+                ? 'bg-[var(--bg-elevated)] text-[var(--text-dim)] border-[var(--border)]'
                 : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
             }`}
           >
@@ -400,10 +401,10 @@ export const AndroidTool: React.FC = () => {
           <button
             type="button"
             onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md border flex items-center gap-1.5 transition-all cursor-pointer ${
               autoRefresh
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
-                : 'bg-white/5 text-slate-400 border-white/10 hover:text-white hover:bg-white/10'
+                ? 'bg-[var(--bg-active)] text-[var(--text-main)] border-[var(--border-strong)]'
+                : 'bg-[var(--bg-elevated)] text-[var(--text-dim)] border-[var(--border)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
             }`}
             title="Tự động làm mới danh sách thiết bị mỗi 4 giây"
           >
@@ -416,7 +417,7 @@ export const AndroidTool: React.FC = () => {
             type="button"
             onClick={() => fetchDevices(false)}
             disabled={loading}
-            className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-semibold rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-main)] flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Làm mới
@@ -426,10 +427,10 @@ export const AndroidTool: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowGuide(!showGuide)}
-            className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 flex items-center gap-1 transition-all cursor-pointer"
+            className="px-2.5 py-1.5 text-xs font-semibold rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-main)] flex items-center gap-1 transition-all cursor-pointer"
             title="Xem hướng dẫn kết nối"
           >
-            <Info className="w-3.5 h-3.5 text-teal-400" />
+            <Info className="w-3.5 h-3.5 text-[var(--text-dim)]" />
             Hướng dẫn
           </button>
         </div>
@@ -438,10 +439,10 @@ export const AndroidTool: React.FC = () => {
       {/* Feedback Alert Toast */}
       {feedback && (
         <div
-          className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between shrink-0 transition-all ${
+          className={`px-4 py-2.5 rounded-md border text-xs font-medium flex items-center justify-between shrink-0 transition-all ${
             feedback.isError
               ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-              : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+              : 'bg-[var(--bg-elevated)] text-[var(--text-main)] border-[var(--border-strong)]'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -460,35 +461,35 @@ export const AndroidTool: React.FC = () => {
 
       {/* Collapsible Guide */}
       {showGuide && (
-        <div className="bg-[#0b0f19] border border-teal-500/30 p-4 rounded-2xl shrink-0 text-xs text-slate-300 space-y-2 relative">
-          <div className="flex justify-between items-center text-teal-400 font-bold">
+        <div className="bg-[var(--bg-card)] border border-[var(--border)] p-4 rounded-lg shrink-0 text-xs text-[var(--text-main)] space-y-2 relative">
+          <div className="flex justify-between items-center text-[var(--text-dim)] font-bold">
             <span className="flex items-center gap-1.5">
               <Zap className="w-4 h-4" /> Hướng dẫn kết nối Wireless Debugging trên Android 11+
             </span>
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="text-slate-400 hover:text-white text-xs cursor-pointer"
+              className="text-[var(--text-dim)] hover:text-[var(--text-main)] text-xs cursor-pointer"
             >
               Đóng
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-              <div className="font-bold text-white mb-1">1. Bật Gỡ lỗi không dây</div>
-              <p className="text-[11px] text-slate-400">
-                Vào <span className="text-teal-300 font-mono">Cài đặt</span> → <span className="text-teal-300 font-mono">Tùy chọn nhà phát triển</span> → Bật mục <span className="text-teal-300 font-mono">Gỡ lỗi không dây (Wireless Debugging)</span>.
+            <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)]">
+              <div className="font-bold text-[var(--text-main)] mb-1">1. Bật Gỡ lỗi không dây</div>
+              <p className="text-[11px] text-[var(--text-dim)]">
+                Vào <span className="text-[var(--text-dim)] font-mono">Cài đặt</span> → <span className="text-[var(--text-dim)] font-mono">Tùy chọn nhà phát triển</span> → Bật mục <span className="text-[var(--text-dim)] font-mono">Gỡ lỗi không dây (Wireless Debugging)</span>.
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-              <div className="font-bold text-white mb-1">2. Ghép nối (Pairing) lần đầu</div>
-              <p className="text-[11px] text-slate-400">
-                Nhấn vào <span className="text-teal-300 font-mono">Ghép nối thiết bị bằng mã ghép nối</span>. Nhập IP:Port và mã 6 số vào tab <b>Ghép nối (Pair)</b> bên dưới.
+            <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)]">
+              <div className="font-bold text-[var(--text-main)] mb-1">2. Ghép nối (Pairing) lần đầu</div>
+              <p className="text-[11px] text-[var(--text-dim)]">
+                Nhấn vào <span className="text-[var(--text-dim)] font-mono">Ghép nối thiết bị bằng mã ghép nối</span>. Nhập IP:Port và mã 6 số vào tab <b>Ghép nối (Pair)</b> bên dưới.
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-              <div className="font-bold text-white mb-1">3. Kết nối & Chiếu Scrcpy</div>
-              <p className="text-[11px] text-slate-400">
+            <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)]">
+              <div className="font-bold text-[var(--text-main)] mb-1">3. Kết nối & Chiếu Scrcpy</div>
+              <p className="text-[11px] text-[var(--text-dim)]">
                 Nhập địa chỉ IP & Port chính hiển thị ngoài trang Gỡ lỗi không dây rồi nhấn <b>Kết nối</b>. Sau đó nhấn <b>Mở Màn Hình (Scrcpy)</b>!
               </p>
             </div>
@@ -503,26 +504,26 @@ export const AndroidTool: React.FC = () => {
         <div className="lg:col-span-5 flex flex-col space-y-4 min-h-0">
           
           {/* Card 1: Connected Devices Manager */}
-          <div className="bg-[#070a12]/90 border border-white/10 rounded-2xl p-4 flex flex-col space-y-3 shrink-0">
+          <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-lg p-4 flex flex-col space-y-3 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Radio className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                  Thiết Bị Đang Kết Nối ({devices.length})
+                <Radio className="w-4 h-4 text-[var(--text-main)]" />
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">
+                  Thiết bị đang kết nối
                 </h3>
               </div>
               {selectedDevice?.is_wireless && (
-                <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full flex items-center gap-1">
+                <span className="px-2 py-0.5 text-[10px] font-semibold bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)] rounded-full flex items-center gap-1">
                   <Wifi className="w-3 h-3" /> Wi-Fi Debugging
                 </span>
               )}
             </div>
 
             {devices.length === 0 ? (
-              <div className="p-6 text-center border border-dashed border-white/10 rounded-xl bg-white/[0.02]">
-                <Smartphone className="w-8 h-8 mx-auto text-slate-500 mb-2 opacity-50" />
-                <div className="text-xs font-semibold text-slate-300">Chưa có thiết bị nào kết nối</div>
-                <p className="text-[11px] text-slate-500 mt-1 max-w-xs mx-auto">
+              <div className="p-6 text-center border border-dashed border-[var(--border)] rounded-md bg-white/[0.02]">
+                <Smartphone className="w-8 h-8 mx-auto text-[var(--text-dim)] mb-2 opacity-50" />
+                <div className="text-xs font-semibold text-[var(--text-main)]">Chưa có thiết bị nào kết nối</div>
+                <p className="text-[11px] text-[var(--text-dim)] mt-1 max-w-xs mx-auto">
                   Vui lòng nhập IP:Port bên dưới để kết nối điện thoại qua Wi-Fi hoặc cắm cáp USB.
                 </p>
               </div>
@@ -534,10 +535,10 @@ export const AndroidTool: React.FC = () => {
                     <div
                       key={dev.serial}
                       onClick={() => setSelectedSerial(dev.serial)}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col space-y-2 ${
+                      className={`p-3 rounded-md border transition-all cursor-pointer flex flex-col space-y-2 ${
                         isSelected
-                          ? 'bg-gradient-to-r from-emerald-500/15 to-teal-500/15 border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
-                          : 'bg-white/5 border-white/10 hover:border-white/20 hover:bg-white/[0.07]'
+                          ? 'bg-[var(--bg-active)] border-[var(--border-strong)]'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
                       }`}
                     >
                       <div className="flex items-start justify-between">
@@ -545,23 +546,23 @@ export const AndroidTool: React.FC = () => {
                           <div
                             className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                               dev.state === 'device'
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)]'
                                 : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                             }`}
                           >
                             <Smartphone className="w-4 h-4" />
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                            <div className="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5">
                               <span>{dev.market_name || dev.model || dev.serial}</span>
                               {dev.manufacturer && (
-                                <span className="text-[10px] text-slate-400 font-normal">
+                                <span className="text-[10px] text-[var(--text-dim)] font-normal">
                                   ({dev.manufacturer})
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] font-mono text-emerald-400/90 flex items-center gap-1">
-                              {dev.is_wireless ? <Wifi className="w-3 h-3 text-teal-400" /> : null}
+                            <div className="text-[11px] font-mono text-[var(--text-main)]/90 flex items-center gap-1">
+                              {dev.is_wireless ? <Wifi className="w-3 h-3 text-[var(--text-dim)]" /> : null}
                               {dev.serial}
                             </div>
                           </div>
@@ -572,7 +573,7 @@ export const AndroidTool: React.FC = () => {
                           <span
                             className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${
                               dev.state === 'device'
-                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border-[var(--border-strong)]'
                                 : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                             }`}
                           >
@@ -580,7 +581,7 @@ export const AndroidTool: React.FC = () => {
                           </span>
 
                           {dev.scrcpy_running && (
-                            <span className="px-2 py-0.5 text-[9px] font-bold rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/40 flex items-center gap-1 animate-pulse">
+                            <span className="px-2 py-0.5 text-[9px] font-bold rounded-full bg-[var(--bg-elevated)] text-[var(--text-dim)] border border-[var(--border)] flex items-center gap-1 animate-pulse">
                               <Monitor className="w-2.5 h-2.5" /> Scrcpy Live
                             </span>
                           )}
@@ -588,20 +589,20 @@ export const AndroidTool: React.FC = () => {
                       </div>
 
                       {/* Device Specs Pills */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/5 text-[10px] text-slate-400">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border)] text-[10px] text-[var(--text-dim)]">
                         {dev.android_version && (
-                          <span className="bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                          <span className="bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border)]">
                             Android {dev.android_version}
                           </span>
                         )}
                         {dev.battery_level !== undefined && dev.battery_level > 0 && (
-                          <span className="bg-white/5 px-2 py-0.5 rounded border border-white/5 flex items-center gap-1 text-slate-300">
-                            <BatteryCharging className="w-3 h-3 text-emerald-400" />
+                          <span className="bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border)] flex items-center gap-1 text-[var(--text-main)]">
+                            <BatteryCharging className="w-3 h-3 text-[var(--text-main)]" />
                             {dev.battery_level}%
                           </span>
                         )}
                         {dev.product && (
-                          <span className="bg-white/5 px-2 py-0.5 rounded border border-white/5 font-mono">
+                          <span className="bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border)] font-mono">
                             {dev.product}
                           </span>
                         )}
@@ -629,38 +630,38 @@ export const AndroidTool: React.FC = () => {
           </div>
 
           {/* Card 2: Wireless Connection & Pairing Tabs */}
-          <div className="bg-[#070a12]/90 border border-white/10 rounded-2xl p-4 flex flex-col space-y-3 flex-1 min-h-[260px]">
+          <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-md p-4 flex flex-col space-y-3">
             {/* Sub Tabs */}
-            <div className="flex p-1 bg-black/40 rounded-xl border border-white/10 shrink-0">
+            <div className="flex p-0.5 bg-[var(--bg-elevated)] rounded-md border border-[var(--border)] shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveSubTab('connect')}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 py-1.5 text-xs font-medium rounded transition cursor-pointer ${
                   activeSubTab === 'connect'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                 }`}
               >
-                Kết Nối (Connect)
+                Kết nối
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSubTab('pair')}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 py-1.5 text-xs font-medium rounded transition cursor-pointer ${
                   activeSubTab === 'pair'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                 }`}
               >
-                Ghép Đôi (Pair Code)
+                Ghép đôi
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSubTab('tcpip')}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 py-1.5 text-xs font-medium rounded transition cursor-pointer ${
                   activeSubTab === 'tcpip'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                 }`}
               >
                 USB → Wi-Fi
@@ -669,40 +670,40 @@ export const AndroidTool: React.FC = () => {
 
             {/* Sub Tab: Connect */}
             {activeSubTab === 'connect' && (
-              <form onSubmit={handleConnect} className="space-y-3 flex flex-col flex-1 justify-between">
+              <form onSubmit={handleConnect} className="space-y-3 flex flex-col">
                 <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">
-                    Địa chỉ IP & Cổng (Wireless Debugging IP:Port)
+                  <label className="text-[10px] font-mono font-bold text-[var(--text-dim)] uppercase tracking-wider block">
+                    Địa chỉ IP & Cổng
                   </label>
-                  <div className="relative">
+                  <div className="relative flex items-center">
                     <input
                       type="text"
                       value={connectAddress}
                       onChange={e => setConnectAddress(e.target.value)}
-                      placeholder="vd: 192.168.0.148:37633"
-                      className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 rounded-xl text-white font-mono text-xs focus:outline-none focus:border-emerald-500/60"
+                      placeholder="192.168.0.148:37633"
+                      className="w-full px-3 py-2 pr-9 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono text-xs focus:outline-none focus:border-[var(--border-strong)]"
                     />
-                    <Wifi className="w-4 h-4 text-emerald-400 absolute right-3 top-3 opacity-60" />
+                    <Wifi className="w-3.5 h-3.5 text-[var(--text-muted)] absolute right-3 pointer-events-none" />
                   </div>
-                  <p className="text-[10px] text-slate-500">
-                    Nhập địa chỉ IP và Port hiển thị tại mục <b>Gỡ lỗi không dây</b> trên điện thoại.
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Nhập địa chỉ IP và Port hiển thị tại mục <b className="text-[var(--text-dim)]">Gỡ lỗi không dây</b> trên điện thoại.
                   </p>
                 </div>
 
-                <div className="flex gap-2 pt-2">
+                <div className="flex gap-2 pt-1">
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="flex-1 py-2.5 px-4 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer shadow-[0_4px_15px_rgba(16,185,129,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="flex-1 h-9 px-4 text-xs font-semibold rounded-md bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    <Wifi className="w-4 h-4" />
-                    {actionLoading ? 'Đang kết nối...' : 'Kết Nối Ngay (adb connect)'}
+                    <Wifi className="w-3.5 h-3.5" />
+                    {actionLoading ? 'Đang kết nối...' : 'Kết nối'}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDisconnect()}
                     disabled={actionLoading}
-                    className="py-2.5 px-3 text-xs font-semibold rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 transition-all cursor-pointer"
+                    className="h-9 px-3 text-xs font-medium rounded-md bg-[var(--bg-elevated)] hover:bg-rose-500/15 text-[var(--text-dim)] hover:text-rose-400 border border-[var(--border)] hover:border-rose-500/40 transition cursor-pointer"
                     title="Ngắt kết nối tất cả thiết bị"
                   >
                     Ngắt
@@ -713,46 +714,46 @@ export const AndroidTool: React.FC = () => {
 
             {/* Sub Tab: Pair */}
             {activeSubTab === 'pair' && (
-              <form onSubmit={handlePair} className="space-y-3 flex flex-col flex-1 justify-between">
+              <form onSubmit={handlePair} className="space-y-3 flex flex-col">
                 <div className="space-y-2">
                   <div>
-                    <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1">
-                      Địa chỉ ghép nối (Pairing IP:Port)
+                    <label className="text-[10px] font-mono font-bold text-[var(--text-dim)] uppercase tracking-wider block mb-1">
+                      Địa chỉ ghép nối
                     </label>
                     <input
                       type="text"
                       value={pairAddress}
                       onChange={e => setPairAddress(e.target.value)}
-                      placeholder="vd: 192.168.0.148:38891"
-                      className="w-full px-3.5 py-2 bg-black/50 border border-white/15 rounded-xl text-white font-mono text-xs focus:outline-none focus:border-teal-500/60"
+                      placeholder="192.168.0.148:38891"
+                      className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono text-xs focus:outline-none focus:border-[var(--border-strong)]"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1">
-                      Mã ghép nối Wi-Fi (6 chữ số)
+                    <label className="text-[10px] font-mono font-bold text-[var(--text-dim)] uppercase tracking-wider block mb-1">
+                      Mã ghép nối 6 chữ số
                     </label>
                     <input
                       type="text"
                       maxLength={6}
                       value={pairCode}
                       onChange={e => setPairCode(e.target.value)}
-                      placeholder="vd: 849201"
-                      className="w-full px-3.5 py-2 bg-black/50 border border-white/15 rounded-xl text-white font-mono text-xs tracking-widest text-center text-emerald-400 text-sm focus:outline-none focus:border-emerald-500/60"
+                      placeholder="849201"
+                      className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono text-sm tracking-widest text-center focus:outline-none focus:border-[var(--border-strong)]"
                     />
                   </div>
-                  <p className="text-[10px] text-slate-500">
-                    Lấy IP & mã 6 số từ popup: <b>Ghép nối thiết bị bằng mã ghép nối</b>.
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Lấy IP và mã 6 số tại mục <b className="text-[var(--text-dim)]">Ghép nối thiết bị bằng mã ghép nối</b>.
                   </p>
                 </div>
 
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="w-full py-2.5 px-4 text-xs font-bold rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 text-white hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer shadow-[0_4px_15px_rgba(20,184,166,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full h-9 px-4 text-xs font-semibold rounded-md bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  <Check className="w-4 h-4" />
-                  {actionLoading ? 'Đang ghép nối...' : 'Xác Nhận Ghép Đôi (adb pair)'}
+                  <Check className="w-3.5 h-3.5" />
+                  {actionLoading ? 'Đang ghép nối...' : 'Xác nhận ghép đôi'}
                 </button>
               </form>
             )}
@@ -761,11 +762,11 @@ export const AndroidTool: React.FC = () => {
             {activeSubTab === 'tcpip' && (
               <div className="space-y-3 flex flex-col flex-1 justify-between">
                 <div className="space-y-2">
-                  <div className="p-3 bg-white/5 rounded-xl border border-white/10 text-xs text-slate-300 space-y-1">
-                    <div className="font-bold text-white flex items-center gap-1.5">
+                  <div className="p-3 bg-[var(--bg-elevated)] rounded-md border border-[var(--border)] text-xs text-[var(--text-main)] space-y-1">
+                    <div className="font-bold text-[var(--text-main)] flex items-center gap-1.5">
                       <Zap className="w-4 h-4 text-amber-400" /> Chuyển thiết bị USB sang Wi-Fi
                     </div>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[var(--text-dim)]">
                       Nếu điện thoại đang cắm cáp USB, bấm nút dưới để mở cổng TCP port 5555. Sau đó Ngài có thể rút cáp và kết nối qua địa chỉ IP của máy mà không cần ghép nối lại.
                     </p>
                   </div>
@@ -775,7 +776,7 @@ export const AndroidTool: React.FC = () => {
                   type="button"
                   onClick={handleTcpip}
                   disabled={actionLoading || !selectedSerial}
-                  className="w-full py-2.5 px-4 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer shadow-[0_4px_15px_rgba(245,158,11,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 text-xs font-bold rounded-md bg-gradient-to-r from-amber-500 to-orange-600 text-[var(--text-main)] hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer shadow-[0_4px_15px_rgba(245,158,11,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   <Zap className="w-4 h-4" />
                   Kích hoạt TCP/IP Port 5555
@@ -789,28 +790,28 @@ export const AndroidTool: React.FC = () => {
         <div className="lg:col-span-7 flex flex-col space-y-4 min-h-0">
           
           {/* Card 3: Scrcpy Screen Mirroring Hub */}
-          <div className="bg-[#070a12]/90 border border-white/10 rounded-2xl p-4 flex flex-col space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-lg p-4 flex flex-col space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 border border-teal-500/30 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-dim)] border border-[var(--border)] flex items-center justify-center">
                   <Monitor className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">
                     Scrcpy Screen Mirroring
                   </h3>
-                  <p className="text-[10px] text-slate-400">
-                    Chiếu màn hình độ trễ cực thấp (&lt; 30ms) và điều khiển điện thoại bằng chuột/phím
+                  <p className="text-[10px] text-[var(--text-dim)]">
+                    Chiếu màn hình và điều khiển thiết bị bằng chuột, bàn phím
                   </p>
                 </div>
               </div>
 
               {selectedDevice && (
                 <div className="text-right">
-                  <div className="text-[11px] font-bold text-emerald-400 font-mono">
+                  <div className="text-[11px] font-bold text-[var(--text-main)] font-mono">
                     {selectedDevice.serial}
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[10px] text-[var(--text-dim)]">
                     {selectedDevice.market_name || selectedDevice.model || 'Target Device'}
                   </div>
                 </div>
@@ -818,22 +819,18 @@ export const AndroidTool: React.FC = () => {
             </div>
 
             {/* Launch / Stop Main Action Button */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={handleLaunchScrcpy}
                 disabled={scrcpyStarting || !selectedDevice}
-                className={`py-3.5 px-5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2.5 transition-all cursor-pointer shadow-lg active:scale-[0.98] ${
-                  selectedDevice?.scrcpy_running
-                    ? 'bg-gradient-to-r from-teal-500 to-emerald-600 text-white shadow-emerald-500/25 ring-2 ring-emerald-400/50'
-                    : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white hover:brightness-110 shadow-emerald-500/30'
-                } disabled:opacity-50`}
+                className="h-9 px-4 rounded-md text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Play className="w-4 h-4 fill-current" />
+                <Play className="w-3.5 h-3.5 fill-current" />
                 <span>
                   {selectedDevice?.scrcpy_running
-                    ? 'Mở Thêm / Tải lại Scrcpy'
-                    : 'Mở Màn Hình (Launch Scrcpy)'}
+                    ? 'Mở thêm Scrcpy'
+                    : 'Mở màn hình'}
                 </span>
               </button>
 
@@ -841,61 +838,61 @@ export const AndroidTool: React.FC = () => {
                 type="button"
                 onClick={handleStopScrcpy}
                 disabled={scrcpyStarting || !selectedDevice}
-                className="py-3.5 px-5 rounded-2xl text-xs font-bold bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-white/10 hover:border-rose-500/40 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
+                className="h-9 px-4 rounded-md text-xs font-medium bg-[var(--bg-elevated)] hover:bg-rose-500/15 text-[var(--text-dim)] hover:text-rose-400 border border-[var(--border)] hover:border-rose-500/40 flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Square className="w-4 h-4 fill-current text-rose-400" />
-                <span>Dừng / Đóng Cửa Sổ Scrcpy</span>
+                <Square className="w-3.5 h-3.5 fill-current text-rose-400" />
+                <span>Dừng Scrcpy</span>
               </button>
             </div>
 
             {/* Scrcpy Options Grid */}
-            <div className="bg-black/30 border border-white/10 rounded-xl p-3 space-y-2.5">
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-teal-400" /> Tùy chọn cấu hình Scrcpy nâng cao
+            <div className="bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md p-3 space-y-2.5">
+              <div className="text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-[var(--text-dim)]" /> Tùy chọn cấu hình Scrcpy nâng cao
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 {/* Switch: Turn screen off */}
-                <label className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/5 hover:bg-white/[0.08] cursor-pointer">
-                  <span className="text-[11px] text-slate-300">Tắt màn hình điện thoại (-S)</span>
+                <label className="flex items-center justify-between p-2 rounded-md bg-[var(--bg-card)] border border-[var(--border)] hover:bg-[var(--bg-hover)] cursor-pointer">
+                  <span className="text-[11px] text-[var(--text-main)]">Tắt màn hình điện thoại</span>
                   <input
                     type="checkbox"
                     checked={turnScreenOff}
                     onChange={e => setTurnScreenOff(e.target.checked)}
-                    className="accent-emerald-500 w-4 h-4 cursor-pointer"
+                    className="w-4 h-4 cursor-pointer"
                   />
                 </label>
 
                 {/* Switch: Stay awake */}
-                <label className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/5 hover:bg-white/[0.08] cursor-pointer">
-                  <span className="text-[11px] text-slate-300">Giữ máy luôn sáng (-w)</span>
+                <label className="flex items-center justify-between p-2 rounded-md bg-[var(--bg-card)] border border-[var(--border)] hover:bg-[var(--bg-hover)] cursor-pointer">
+                  <span className="text-[11px] text-[var(--text-main)]">Giữ máy luôn sáng</span>
                   <input
                     type="checkbox"
                     checked={stayAwake}
                     onChange={e => setStayAwake(e.target.checked)}
-                    className="accent-emerald-500 w-4 h-4 cursor-pointer"
+                    className="w-4 h-4 cursor-pointer"
                   />
                 </label>
 
                 {/* Switch: No Audio */}
-                <label className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/5 hover:bg-white/[0.08] cursor-pointer">
-                  <span className="text-[11px] text-slate-300">Tắt âm thanh (--no-audio)</span>
+                <label className="flex items-center justify-between p-2 rounded-md bg-[var(--bg-card)] border border-[var(--border)] hover:bg-[var(--bg-hover)] cursor-pointer">
+                  <span className="text-[11px] text-[var(--text-main)]">Tắt âm thanh</span>
                   <input
                     type="checkbox"
                     checked={noAudio}
                     onChange={e => setNoAudio(e.target.checked)}
-                    className="accent-emerald-500 w-4 h-4 cursor-pointer"
+                    className="w-4 h-4 cursor-pointer"
                   />
                 </label>
 
                 {/* Switch: Always on top */}
-                <label className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/5 hover:bg-white/[0.08] cursor-pointer">
-                  <span className="text-[11px] text-slate-300">Ghim lên trên cùng</span>
+                <label className="flex items-center justify-between p-2 rounded-md bg-[var(--bg-card)] border border-[var(--border)] hover:bg-[var(--bg-hover)] cursor-pointer">
+                  <span className="text-[11px] text-[var(--text-main)]">Ghim lên trên cùng</span>
                   <input
                     type="checkbox"
                     checked={alwaysOnTop}
                     onChange={e => setAlwaysOnTop(e.target.checked)}
-                    className="accent-emerald-500 w-4 h-4 cursor-pointer"
+                    className="w-4 h-4 cursor-pointer"
                   />
                 </label>
               </div>
@@ -903,32 +900,32 @@ export const AndroidTool: React.FC = () => {
               {/* Bitrate & Resolution selectors */}
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">
-                    Chất lượng Bitrate
+                  <label className="text-[10px] text-[var(--text-dim)] uppercase font-semibold block mb-1">
+                    Bitrate
                   </label>
                   <select
                     value={bitRate}
                     onChange={e => setBitRate(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-black/60 border border-white/15 rounded-lg text-xs text-white focus:outline-none"
+                    className="w-full px-2.5 py-1.5 bg-[var(--bg-card)] border border-[var(--border)] rounded-md text-xs text-[var(--text-main)] focus:outline-none"
                   >
-                    <option value="4M">4 Mbps (Tối ưu mạng yếu)</option>
-                    <option value="8M">8 Mbps (Mặc định - Mượt mà)</option>
-                    <option value="16M">16 Mbps (Rõ nét cao)</option>
+                    <option value="4M">4 Mbps</option>
+                    <option value="8M">8 Mbps</option>
+                    <option value="16M">16 Mbps</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">
+                  <label className="text-[10px] text-[var(--text-dim)] uppercase font-semibold block mb-1">
                     Độ phân giải tối đa
                   </label>
                   <select
                     value={maxSize}
                     onChange={e => setMaxSize(Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 bg-black/60 border border-white/15 rounded-lg text-xs text-white focus:outline-none"
+                    className="w-full px-2.5 py-1.5 bg-[var(--bg-card)] border border-[var(--border)] rounded-md text-xs text-[var(--text-main)] focus:outline-none"
                   >
-                    <option value="0">Nguyên bản (Màn hình gốc)</option>
-                    <option value="1080">1080p Max</option>
-                    <option value="720">720p Max (Cực nhẹ)</option>
+                    <option value="0">Nguyên bản</option>
+                    <option value="1080">1080p</option>
+                    <option value="720">720p</option>
                   </select>
                 </div>
               </div>
@@ -936,19 +933,19 @@ export const AndroidTool: React.FC = () => {
           </div>
 
           {/* Card 4: Quick Actions & Hardware Controls */}
-          <div className="bg-[#070a12]/90 border border-white/10 rounded-2xl p-4 flex flex-col space-y-3 flex-1">
+          <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-lg p-4 flex flex-col space-y-3 flex-1">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-400" />
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                  Thao Tác Nhanh (Remote ADB Controls)
+                <Zap className="w-4 h-4 text-[var(--text-dim)]" />
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">
+                  Thao tác nhanh
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={handleCaptureScreenshot}
                 disabled={screenshotLoading || !selectedDevice}
-                className="px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all disabled:opacity-50"
+                className="px-2.5 py-1 bg-[var(--bg-elevated)] hover:bg-[var(--btn-primary-hover)]/20 text-[var(--text-main)] border border-[var(--border-strong)] rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all disabled:opacity-50"
               >
                 <Camera className="w-3.5 h-3.5" />
                 {screenshotLoading ? 'Đang chụp...' : 'Chụp Màn Hình'}
@@ -961,9 +958,9 @@ export const AndroidTool: React.FC = () => {
                 type="button"
                 onClick={() => handleSendAction('home')}
                 disabled={cmdLoading !== null}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
+                className="p-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-[var(--text-main)] text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
               >
-                <div className="w-4 h-4 rounded-full border-2 border-emerald-400 flex items-center justify-center text-[8px]" />
+                <Home className="w-4 h-4 text-[var(--text-main)]" />
                 <span>Home</span>
               </button>
 
@@ -971,9 +968,9 @@ export const AndroidTool: React.FC = () => {
                 type="button"
                 onClick={() => handleSendAction('back')}
                 disabled={cmdLoading !== null}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
+                className="p-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-[var(--text-main)] text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
               >
-                <span className="text-xs font-bold text-teal-400">◁</span>
+                <span className="text-xs font-bold text-[var(--text-dim)]">◁</span>
                 <span>Back</span>
               </button>
 
@@ -981,7 +978,7 @@ export const AndroidTool: React.FC = () => {
                 type="button"
                 onClick={() => handleSendAction('wake')}
                 disabled={cmdLoading !== null}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
+                className="p-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-[var(--text-main)] text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
               >
                 <Zap className="w-4 h-4 text-amber-400" />
                 <span>Mở Sáng</span>
@@ -991,7 +988,7 @@ export const AndroidTool: React.FC = () => {
                 type="button"
                 onClick={() => handleSendAction('power')}
                 disabled={cmdLoading !== null}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
+                className="p-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-[var(--text-main)] text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
               >
                 <Power className="w-4 h-4 text-rose-400" />
                 <span>Khóa/Bật</span>
@@ -1001,9 +998,9 @@ export const AndroidTool: React.FC = () => {
                 type="button"
                 onClick={() => handleSendAction('volume_up')}
                 disabled={cmdLoading !== null}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
+                className="p-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-[var(--text-main)] text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
               >
-                <Volume2 className="w-4 h-4 text-cyan-400" />
+                <Volume2 className="w-4 h-4 text-[var(--text-main)]" />
                 <span>Tăng Âm</span>
               </button>
 
@@ -1011,16 +1008,16 @@ export const AndroidTool: React.FC = () => {
                 type="button"
                 onClick={() => handleSendAction('volume_down')}
                 disabled={cmdLoading !== null}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
+                className="p-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-[var(--text-main)] text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95"
               >
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-[var(--text-dim)]" />
                 <span>Giảm Âm</span>
               </button>
             </div>
 
             {/* Open Deep Link / URL in Device Browser */}
             <div className="space-y-1.5 pt-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider block">
                 Mở Đường Dẫn Web / Deep-link trên điện thoại:
               </label>
               <div className="flex gap-2">
@@ -1029,13 +1026,13 @@ export const AndroidTool: React.FC = () => {
                   value={deepLinkUrl}
                   onChange={e => setDeepLinkUrl(e.target.value)}
                   placeholder="https://... hoặc vnd.youtube://..."
-                  className="flex-1 px-3 py-2 bg-black/50 border border-white/15 rounded-xl text-white font-mono text-xs focus:outline-none focus:border-teal-500/60"
+                  className="flex-1 px-3 py-2 bg-[var(--bg-elevated)] border border-white/15 rounded-md text-[var(--text-main)] font-mono text-xs focus:outline-none focus:border-[var(--border)]"
                 />
                 <button
                   type="button"
                   onClick={() => handleSendAction('open_url', deepLinkUrl)}
                   disabled={cmdLoading !== null || !selectedDevice}
-                  className="px-4 py-2 bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+                  className="px-4 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-dim)] border border-[var(--border)] rounded-md text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   Mở Ngay
@@ -1045,29 +1042,29 @@ export const AndroidTool: React.FC = () => {
 
             {/* Screenshot Live Preview Modal/Card if captured */}
             {screenshotUrl && (
-              <div className="mt-2 p-3 bg-black/60 border border-white/15 rounded-xl space-y-2">
+              <div className="mt-2 p-3 bg-[var(--bg-elevated)] border border-white/15 rounded-md space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-emerald-400 flex items-center gap-1">
+                  <span className="font-bold text-[var(--text-main)] flex items-center gap-1">
                     <Camera className="w-3.5 h-3.5" /> Ảnh chụp màn hình máy thật
                   </span>
                   <div className="flex items-center gap-2">
                     <a
                       href={screenshotUrl}
                       download={`screenshot-${selectedDevice?.serial}-${Date.now()}.png`}
-                      className="px-2.5 py-1 text-[11px] bg-white/10 hover:bg-white/20 text-white rounded-lg flex items-center gap-1 transition-colors"
+                      className="px-2.5 py-1 text-[11px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] rounded-lg flex items-center gap-1 transition-colors"
                     >
                       <Download className="w-3 h-3" /> Tải về
                     </a>
                     <button
                       type="button"
                       onClick={() => setScreenshotUrl(null)}
-                      className="text-slate-400 hover:text-white text-xs cursor-pointer"
+                      className="text-[var(--text-dim)] hover:text-[var(--text-main)] text-xs cursor-pointer"
                     >
                       ✕
                     </button>
                   </div>
                 </div>
-                <div className="max-h-56 overflow-hidden rounded-lg border border-white/10 flex justify-center bg-black/80">
+                <div className="max-h-56 overflow-hidden rounded-lg border border-[var(--border)] flex justify-center bg-black/80">
                   <img
                     src={screenshotUrl}
                     alt="Phone Screenshot"

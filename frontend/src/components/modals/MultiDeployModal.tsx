@@ -394,29 +394,24 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#030508]/85 backdrop-blur-xl flex items-center justify-center p-4 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]">
-      {/* Ambient background glow orbs */}
-      <div className="absolute w-[600px] h-[600px] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none -top-40 -left-40"></div>
-      <div className="absolute w-[500px] h-[500px] bg-teal-500/10 rounded-full blur-[120px] pointer-events-none -bottom-40 -right-40"></div>
-
-      {/* Main Glass Shell (Double Bezel Architecture) */}
+    <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
       {!showConsoleGrid ? (
-        <div className="relative w-[96vw] max-w-[1640px] h-[92vh] max-h-[92vh] bg-[#07090e]/90 border border-white/10 rounded-[1.75rem] shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.15)] flex flex-col overflow-hidden text-[#f1f5f9]">
+        <div className="relative w-[96vw] max-w-[1640px] h-[92vh] max-h-[92vh] bg-[var(--bg-card)] border border-[var(--border)] rounded-lg flex flex-col overflow-hidden text-[var(--text-main)]">
           
           {/* Header Bar */}
-          <div className="px-6 py-3 border-b border-white/10 flex justify-between items-center bg-black/40 backdrop-blur-md">
+          <div className="px-5 py-3 border-b border-[var(--border)] flex justify-between items-center bg-[var(--bg-card)] shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <div className="w-6 h-6 rounded bg-[var(--bg-elevated)] border border-[var(--border)] flex items-center justify-center text-[var(--text-main)]">
+                <Sparkles className="w-3.5 h-3.5" />
               </div>
-              <h2 className="text-sm font-bold text-white tracking-wide flex items-center gap-2">
-                ⚡ Multi-Service Deployment
+              <h2 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+                Multi-Service Deployment
               </h2>
             </div>
 
             <button
               onClick={onClose}
-              className="w-7 h-7 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 text-[#94a3b8] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] flex items-center justify-center transition cursor-pointer text-xs"
               title="Close Modal"
             >
               ✕
@@ -424,22 +419,24 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
           </div>
 
           {/* Top Control Panel */}
-          <div className="multi-deploy-top-panel p-6 border-b border-white/10 bg-black/20 space-y-4">
+          <div className="p-4 border-b border-[var(--border)] bg-[var(--bg-card)] space-y-3 shrink-0">
             <div className="grid grid-cols-12 gap-4 items-end">
               
-              {/* Environment Glass Pill Selector */}
+              {/* Environment Selector */}
               <div className="col-span-3">
-                <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-widest block mb-1.5">Target Environment</label>
-                <div className="multi-deploy-pill-container flex p-1 bg-black/40 rounded-xl border border-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)]">
+                <label className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1.5">Target Environment</label>
+                <div className="flex p-0.5 bg-[var(--bg-elevated)] rounded-md border border-[var(--border)] gap-0.5">
                   {['Development', 'Staging', 'Production'].map(env => (
                     <button
                       key={env}
                       type="button"
                       onClick={() => handleTargetEnvChange(env)}
-                      className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
+                      className={`flex-1 py-1.5 text-xs font-medium rounded transition cursor-pointer ${
                         targetEnv === env
-                          ? 'bg-emerald-600 text-white shadow-[0_2px_10px_rgba(16,185,129,0.35)]'
-                          : 'text-[#94a3b8] hover:text-white'
+                          ? env === 'Production'
+                            ? 'bg-rose-600 text-white font-semibold'
+                            : 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                          : 'bg-transparent text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
                       }`}
                     >
                       {env}
@@ -448,144 +445,143 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
                 </div>
               </div>
 
-              {/* Deploy Message Input with Button-in-Button Arrows */}
+              {/* Deploy Message Input */}
               <div className="col-span-5">
-                <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-widest block mb-1.5">Deploy Description / Commit</label>
+                <label className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1.5">Deploy Description / Commit</label>
                 <div className="flex gap-1.5 items-center">
                   <button
                     type="button"
                     onClick={handleNextSuggestMsg}
-                    className="w-9 h-9 border border-white/10 bg-white/5 hover:bg-white/15 hover:border-emerald-500/50 text-white rounded-xl text-xs flex items-center justify-center cursor-pointer transition-all shrink-0 active:scale-95"
+                    className="w-9 h-9 border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] rounded-md text-xs flex items-center justify-center cursor-pointer transition shrink-0"
                     title="Newer Commit Suggestion"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5 text-emerald-400" />
+                    <ArrowLeft className="w-3.5 h-3.5" />
                   </button>
                   <input
                     type="text"
                     value={deployMsg}
                     onChange={e => setDeployMsg(e.target.value)}
                     placeholder="Enter deployment description or select commit..."
-                    className="flex-1 h-9 text-xs px-3.5 bg-black/40 border border-white/10 rounded-xl text-white placeholder-[#94a3b8]/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                    className="flex-1 h-9 text-xs px-3 bg-[var(--bg-elevated)] border border-[var(--border)] focus:border-[var(--border-strong)] rounded-md text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none transition font-mono"
                   />
                   <button
                     type="button"
                     onClick={handlePrevSuggestMsg}
-                    className="w-9 h-9 border border-white/10 bg-white/5 hover:bg-white/15 hover:border-emerald-500/50 text-white rounded-xl text-xs flex items-center justify-center cursor-pointer transition-all shrink-0 active:scale-95"
+                    className="w-9 h-9 border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] rounded-md text-xs flex items-center justify-center cursor-pointer transition shrink-0"
                     title="Older Commit Suggestion"
                   >
-                    <ArrowRight className="w-3.5 h-3.5 text-emerald-400" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
               {/* Search Services */}
               <div className="col-span-4">
-                <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-widest block mb-1.5">Filter Services</label>
+                <label className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1.5">Filter Services</label>
                 <div className="relative flex items-center">
                   <input
                     type="text"
                     value={searchFilter}
                     onChange={e => setSearchFilter(e.target.value)}
                     placeholder="Search by service name, branch or commit..."
-                    className="w-full h-9 text-xs pl-9 pr-3.5 bg-black/40 border border-white/10 rounded-xl text-white placeholder-[#94a3b8]/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                    className="w-full h-9 text-xs pl-9 pr-3 bg-[var(--bg-elevated)] border border-[var(--border)] focus:border-[var(--border-strong)] rounded-md text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none transition font-mono"
                   />
-                  <Search className="w-4 h-4 text-[#94a3b8] absolute left-3 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 pointer-events-none" />
                 </div>
               </div>
             </div>
 
             {/* Git Reset Modes & Selection Toolbar */}
-            <div className="flex justify-between items-center pt-3 border-t border-white/10 flex-wrap gap-2">
-              {/* Git Actions Glass Pills - All neutral when inactive, only selected one illuminates */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider mr-1">Git Actions:</span>
+            <div className="flex justify-between items-center pt-3 border-t border-[var(--border)] flex-wrap gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider mr-1">Git Actions:</span>
                 <button
                   type="button"
                   onClick={() => handleToggleGitResetMode('reset_staging_deploy')}
-                  className={`git-mode-btn h-7 px-3 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 ${
+                  className={`h-7 px-2.5 text-[11px] font-medium rounded-md border transition cursor-pointer flex items-center gap-1 ${
                     gitResetMode === 'reset_staging_deploy'
-                      ? 'active bg-emerald-600 text-white border-emerald-500 font-bold shadow-[0_0_12px_rgba(16,185,129,0.5)]'
-                      : 'bg-white/5 border-white/10 text-[#94a3b8] hover:text-white hover:bg-white/10'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)] font-semibold'
+                      : 'bg-[var(--bg-elevated)] border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]'
                   }`}
                   title="Reset Staging branch and deploy"
                 >
-                  🚀 Deploy Staging
+                  Deploy Staging
                 </button>
                 <button
                   type="button"
                   onClick={() => handleToggleGitResetMode('reset_staging_no_deploy')}
-                  className={`git-mode-btn h-7 px-3 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 ${
+                  className={`h-7 px-2.5 text-[11px] font-medium rounded-md border transition cursor-pointer flex items-center gap-1 ${
                     gitResetMode === 'reset_staging_no_deploy'
-                      ? 'active bg-amber-500 text-white border-amber-400 font-bold shadow-[0_0_12px_rgba(245,158,11,0.5)]'
-                      : 'bg-white/5 border-white/10 text-[#94a3b8] hover:text-white hover:bg-white/10'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)] font-semibold'
+                      : 'bg-[var(--bg-elevated)] border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]'
                   }`}
                   title="Reset Staging branch without deploying"
                 >
-                  🔄 Reset Staging
+                  Reset Staging
                 </button>
                 <button
                   type="button"
                   onClick={() => handleToggleGitResetMode('reset_main_deploy')}
-                  className={`git-mode-btn h-7 px-3 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 ${
+                  className={`h-7 px-2.5 text-[11px] font-medium rounded-md border transition cursor-pointer flex items-center gap-1 ${
                     gitResetMode === 'reset_main_deploy'
-                      ? 'active bg-emerald-600 text-white border-emerald-500 font-bold shadow-[0_0_12px_rgba(16,185,129,0.5)]'
-                      : 'bg-white/5 border-white/10 text-[#94a3b8] hover:text-white hover:bg-white/10'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)] font-semibold'
+                      : 'bg-[var(--bg-elevated)] border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]'
                   }`}
                   title="Reset Main branch and deploy"
                 >
-                  🚀 Deploy Main
+                  Deploy Main
                 </button>
                 <button
                   type="button"
                   onClick={() => handleToggleGitResetMode('reset_main_no_deploy')}
-                  className={`git-mode-btn h-7 px-3 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 ${
+                  className={`h-7 px-2.5 text-[11px] font-medium rounded-md border transition cursor-pointer flex items-center gap-1 ${
                     gitResetMode === 'reset_main_no_deploy'
-                      ? 'active bg-amber-500 text-white border-amber-400 font-bold shadow-[0_0_12px_rgba(245,158,11,0.5)]'
-                      : 'bg-white/5 border-white/10 text-[#94a3b8] hover:text-white hover:bg-white/10'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)] font-semibold'
+                      : 'bg-[var(--bg-elevated)] border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]'
                   }`}
                   title="Reset Main branch without deploying"
                 >
-                  🔄 Reset Main
+                  Reset Main
                 </button>
                 {gitResetMode !== 'none' && (
                   <button
                     type="button"
                     onClick={() => handleToggleGitResetMode(gitResetMode)}
-                    className="text-[10px] text-rose-400 hover:text-rose-300 px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 cursor-pointer"
+                    className="text-[10px] font-mono text-rose-400 hover:text-rose-300 px-2 py-1 rounded-md bg-rose-500/10 border border-rose-500/30 cursor-pointer"
                     title="Clear Git Mode"
                   >
-                    ✕ Clear Mode
+                    ✕ Clear
                   </button>
                 )}
               </div>
 
               {/* Selection Controls */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleSelectAllEligible}
-                  className="h-8 px-3.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer transition-all active:scale-95"
+                  className="h-8 px-3 rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-main)] text-xs font-medium flex items-center gap-1.5 cursor-pointer transition"
                 >
-                  <CheckSquare className="w-3.5 h-3.5 text-emerald-400" /> Select All Eligible
+                  <CheckSquare className="w-3.5 h-3.5" /> Select All Eligible
                 </button>
                 {selectedServices.length > 0 && (
                   <button
                     type="button"
                     onClick={handleClearAll}
-                    className="h-8 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold flex items-center gap-2 cursor-pointer transition-all active:scale-95"
+                    className="h-8 px-3 rounded-md border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Clear Selection
+                    <Trash2 className="w-3.5 h-3.5" /> Clear
                   </button>
                 )}
-                <span className="text-xs text-[#94a3b8] font-mono pl-2">
-                  Selected: <strong className="text-emerald-400 text-sm font-bold">{selectedServices.length}</strong> / {services.length}
+                <span className="text-xs text-[var(--text-dim)] font-mono pl-1">
+                  Selected: <strong className="text-[var(--text-main)] font-bold">{selectedServices.length}</strong> / {services.length}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Cards Bento Grid */}
-          <div className="multi-deploy-grid-bg flex-1 overflow-y-auto p-6 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3.5 bg-[#05070c]">
+          {/* Cards Grid */}
+          <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2.5 bg-[var(--bg-body)] custom-scrollbar">
             {filteredServices.map(svc => {
               const eligible = isEligible(svc, targetEnv);
               const isSelected = selectedServices.includes(svc.name);
@@ -595,32 +591,31 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
                 <div
                   key={svc.name}
                   onClick={() => toggleSelectService(svc.name, eligible)}
-                  className={`multi-service-card group relative p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between select-none ${
+                  className={`group relative p-3 rounded-md border transition flex flex-col justify-between select-none ${
                     !eligible
-                      ? 'is-disabled opacity-50 border-white/5 bg-black/40 cursor-not-allowed'
+                      ? 'opacity-45 border-[var(--border)] bg-[var(--bg-body)] cursor-not-allowed'
                       : isSelected
-                      ? 'is-selected border-emerald-500 bg-emerald-500/15 shadow-[0_0_25px_rgba(16,185,129,0.25)] cursor-pointer scale-[1.01]'
-                      : 'is-eligible border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-emerald-500/50 hover:shadow-md cursor-pointer'
+                      ? 'border-[var(--border-strong)] bg-[var(--bg-active)] cursor-pointer'
+                      : 'border-[var(--border)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] cursor-pointer'
                   }`}
                 >
-                  {/* Card Inner Core Highlights */}
+                  {/* Card Header */}
                   <div className="flex justify-between items-start gap-1">
-                    <span className="service-title font-bold text-xs text-white group-hover:text-emerald-300 transition-colors truncate">
+                    <span className="font-semibold text-xs text-[var(--text-main)] truncate">
                       {svc.name}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
-                      {svc.has_stash && <span title="Has Git Stash" className="text-xs">📥</span>}
                       {hasSuggest && (
                         <span
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 animate-pulse"
+                          className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)]"
                           title={`Has un-deployed changes (+${svc.ahead || 0})`}
                         >
-                          💡 Suggest
+                          +{Math.max(svc.ahead || 0, svc.ahead_staging || 0)}
                         </span>
                       )}
                       {!eligible && (
-                        <span className="text-[8.5px] font-bold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                          No {targetEnv} script
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border)]">
+                          No {targetEnv}
                         </span>
                       )}
                     </div>
@@ -629,28 +624,28 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
                   {/* Branch & Commit details */}
                   <div className="my-2 space-y-1">
                     <div className="flex justify-between items-center text-[10.5px]">
-                      <span className="service-branch font-mono text-emerald-400 font-semibold truncate">
-                        🌿 {svc.branch}
+                      <span className="font-mono text-[var(--text-dim)] truncate">
+                        {svc.branch}
                       </span>
                       {svc.staged_changes ? (
-                        <span className="text-[8.5px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.2 rounded-full">
-                          Staged: {svc.staged_changes}
+                        <span className="text-[9px] font-mono bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border)] px-1 rounded">
+                          S:{svc.staged_changes}
                         </span>
                       ) : null}
                     </div>
-                    <div className="service-commit text-[10px] text-[#94a3b8] truncate font-sans line-clamp-1">
+                    <div className="text-[10px] text-[var(--text-muted)] truncate font-sans line-clamp-1">
                       {svc.last_commit || '—'}
                     </div>
                   </div>
 
-                  {/* Selection Indicator Pill */}
-                  <div className="pt-2 border-t border-white/5 flex justify-between items-center text-[10px]">
-                    <span className={`font-semibold ${isSelected ? 'text-emerald-400' : 'text-[#94a3b8]'}`}>
-                      {isSelected ? '✓ Selected' : eligible ? '' : 'Disabled'}
+                  {/* Selection Indicator */}
+                  <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center text-[10px] font-mono">
+                    <span className={`font-semibold ${isSelected ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>
+                      {isSelected ? 'Selected' : eligible ? 'Ready' : 'Disabled'}
                     </span>
 
-                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center transition-all ${
-                      isSelected ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-white/20 bg-black/40'
+                    <div className={`w-4 h-4 rounded border flex items-center justify-center transition ${
+                      isSelected ? 'border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]' : 'border-[var(--border-strong)] bg-[var(--bg-elevated)]'
                     }`}>
                       {isSelected && <span className="text-[10px] font-bold">✓</span>}
                     </div>
@@ -660,23 +655,22 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
             })}
           </div>
 
-          {/* Modal Footer with Button-in-Button Architecture */}
-          <div className="multi-deploy-footer px-7 py-4 border-t border-white/10 flex justify-between items-center bg-black/40 backdrop-blur-md">
+          {/* Modal Footer */}
+          <div className="px-5 py-3 border-t border-[var(--border)] flex justify-between items-center bg-[var(--bg-card)] shrink-0">
             <button
               onClick={onClose}
-              className="px-5 py-2 text-xs font-semibold rounded-full border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+              className="px-4 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] transition cursor-pointer"
             >
               Cancel
             </button>
 
-            {/* Nested CTA Deploy Button - Always vibrant Green */}
             <button
               type="button"
               disabled={selectedServices.length === 0}
               onClick={handleStartDeploy}
-              className="btn-multi-deploy-cta group px-7 py-2.5 text-xs font-bold rounded-full text-white flex items-center gap-3 bg-emerald-600 hover:bg-emerald-500 shadow-[0_4px_18px_rgba(16,185,129,0.45)] border border-emerald-400/40 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-40 disabled:hover:scale-100"
+              className="px-5 py-2 text-xs font-semibold rounded-md flex items-center gap-2 bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-bg)] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <span className="text-white font-bold">
+              <span>
                 {gitResetMode === 'reset_staging_no_deploy'
                   ? `Reset Staging Only (${selectedServices.length})`
                   : gitResetMode === 'reset_main_no_deploy'
@@ -687,31 +681,28 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
                   ? `Deploy Main + Reset (${selectedServices.length})`
                   : `Deploy Selected (${selectedServices.length})`}
               </span>
-              <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs group-hover:translate-x-0.5 transition-transform text-white">
-                {gitResetMode.includes('no_deploy') ? '🔄' : '🚀'}
-              </div>
             </button>
           </div>
         </div>
       ) : (
-        /* View 2: Live Multi-Deploy Console Modal (Auto Grid Matrix View) */
-        <div className="relative w-[96vw] max-w-[1800px] h-[92vh] max-h-[92vh] bg-[#07090e]/90 border border-white/10 rounded-[1.75rem] shadow-2xl flex flex-col overflow-hidden text-[#f1f5f9]">
-          <div className="px-7 py-4 border-b border-white/10 flex justify-between items-center bg-black/40 backdrop-blur-md shrink-0">
+        /* View 2: Live Multi-Deploy Console Modal */
+        <div className="relative w-[96vw] max-w-[1800px] h-[92vh] max-h-[92vh] bg-[var(--bg-card)] border border-[var(--border)] rounded-lg flex flex-col overflow-hidden text-[var(--text-main)]">
+          <div className="px-5 py-3 border-b border-[var(--border)] flex justify-between items-center bg-[var(--bg-card)] shrink-0">
             <div className="flex items-center gap-3">
-              <span className="text-base font-bold text-emerald-400">⚡ Live Multi-Deploy Matrix Console</span>
-              <span className="text-xs px-3 py-1 rounded-full bg-white/10 text-white font-mono font-bold">
-                {deployingServices.length} Total Services
+              <span className="text-sm font-semibold text-[var(--text-main)]">Live Multi-Deploy Matrix Console</span>
+              <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] font-mono">
+                {deployingServices.length} Services
               </span>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30">
-                ⚡ Worker Pool: Max 5 Concurrent Builds
+              <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] font-mono">
+                Max 5 Concurrent
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleRetryAllFailed}
-                className="px-3.5 py-1.5 text-xs font-semibold bg-amber-500/20 border border-amber-500/40 text-amber-300 rounded-full hover:bg-amber-500/30 cursor-pointer transition-all active:scale-95"
+                className="px-3 py-1.5 text-xs font-medium bg-[var(--bg-elevated)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] rounded-md cursor-pointer transition"
               >
                 Retry Failed
               </button>
@@ -719,41 +710,40 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowConsoleGrid(false)}
-                className="px-3.5 py-1.5 text-xs font-semibold bg-white/10 border border-white/10 rounded-full hover:bg-white/20 text-white cursor-pointer transition-all flex items-center gap-1.5 active:scale-95"
+                className="px-3 py-1.5 text-xs font-medium bg-[var(--bg-elevated)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] rounded-md cursor-pointer transition"
               >
                 ← Selection View
               </button>
 
-              <button onClick={onClose} className="w-8 h-8 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 text-[#94a3b8] hover:text-white flex items-center justify-center transition-all cursor-pointer">
+              <button onClick={onClose} className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] flex items-center justify-center transition cursor-pointer text-xs">
                 ✕
               </button>
             </div>
           </div>
 
-          {/* Dynamic Auto-Layout Grid Matrix */}
-          <div className={`flex-1 p-6 ${
+          <div className={`flex-1 p-4 ${
             deployingServices.length <= 1
-              ? 'grid grid-cols-1 h-full gap-4'
+              ? 'grid grid-cols-1 h-full gap-3'
               : deployingServices.length === 2
-              ? 'grid grid-cols-1 md:grid-cols-2 h-full gap-4'
+              ? 'grid grid-cols-1 md:grid-cols-2 h-full gap-3'
               : deployingServices.length === 3
-              ? 'grid grid-cols-1 md:grid-cols-3 h-full gap-4'
+              ? 'grid grid-cols-1 md:grid-cols-3 h-full gap-3'
               : deployingServices.length === 4
-              ? 'grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 h-full gap-4'
+              ? 'grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 h-full gap-3'
               : deployingServices.length === 5 || deployingServices.length === 6
-              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 md:grid-rows-2 h-full gap-4'
+              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 md:grid-rows-2 h-full gap-3'
               : deployingServices.length <= 8
-              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 md:grid-rows-2 h-full gap-4'
-              : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-[280px] gap-4 overflow-y-auto'
-          } bg-[#05070c] overflow-hidden`}>
+              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 md:grid-rows-2 h-full gap-3'
+              : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 auto-rows-[280px] gap-3 overflow-y-auto'
+          } bg-[var(--bg-body)] overflow-hidden custom-scrollbar`}>
             {deployingServices.map(name => {
               const item = serviceLogs[name] || { status: 'deploying', log: '' };
               return (
-                <div key={name} className="border border-white/10 rounded-2xl bg-[#080b12] flex flex-col overflow-hidden h-full min-h-[220px] shadow-lg transition-all duration-300 hover:border-emerald-500/40">
-                  <div className="px-4 py-2.5 bg-black/40 border-b border-white/10 flex justify-between items-center font-mono text-xs shrink-0">
-                    <span className="font-bold text-white truncate">{name}</span>
+                <div key={name} className="border border-[var(--border)] rounded-md bg-[var(--bg-body)] flex flex-col overflow-hidden h-full min-h-[220px]">
+                  <div className="px-3 py-2 bg-[var(--bg-card)] border-b border-[var(--border)] flex justify-between items-center font-mono text-xs shrink-0">
+                    <span className="font-semibold text-[var(--text-main)] truncate">{name}</span>
                     <div className="flex items-center gap-2">
-                      <span className={`text-[9.5px] font-bold px-2.5 py-0.5 rounded-full uppercase ${
+                      <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded uppercase ${
                         item.status === 'success' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
                         item.status === 'failed' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30 animate-pulse'
                       }`}>
@@ -762,7 +752,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRetrySingle(name)}
-                        className="p-1 rounded-lg hover:bg-white/10 text-[#94a3b8] hover:text-white cursor-pointer"
+                        className="p-1 rounded hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer"
                         title="Retry deploy"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
@@ -770,7 +760,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
                     </div>
                   </div>
 
-                  <pre className="flex-1 p-3.5 font-mono text-[11px] text-[#38bdf8] overflow-y-auto whitespace-pre-wrap leading-relaxed bg-black/30">
+                  <pre className="flex-1 p-3 font-mono text-[11px] text-[var(--text-dim)] overflow-y-auto whitespace-pre-wrap leading-relaxed bg-[var(--bg-body)] custom-scrollbar">
                     {item.log || 'Waiting for output logs...'}
                   </pre>
                 </div>
@@ -778,9 +768,9 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
             })}
           </div>
 
-          <div className="px-7 py-4 border-t border-white/10 flex justify-between items-center bg-black/40 backdrop-blur-md shrink-0">
-            <span className="text-xs text-[#94a3b8]">Press <kbd className="px-2 py-0.5 rounded bg-white/10 font-mono text-white text-[11px]">Esc</kbd> or click button to close console view.</span>
-            <button onClick={onClose} className="px-5 py-2 text-xs font-bold rounded-full bg-emerald-500 text-white hover:bg-emerald-600 cursor-pointer shadow-lg transition-all active:scale-95">
+          <div className="px-5 py-3 border-t border-[var(--border)] flex justify-between items-center bg-[var(--bg-card)] shrink-0">
+            <span className="text-xs text-[var(--text-dim)] font-mono">Press <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] font-mono text-[var(--text-main)] text-[11px]">Esc</kbd> to close.</span>
+            <button onClick={onClose} className="px-4 py-1.5 text-xs font-semibold rounded-md bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] cursor-pointer transition">
               Close Console View
             </button>
           </div>

@@ -45,9 +45,9 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
       fontFamily: 'JetBrains Mono, monospace',
       fontSize: 13,
       theme: {
-        background: '#06080d',
-        foreground: '#38bdf8',
-        cursor: '#10b981'
+        background: '#09090b',
+        foreground: '#e4e4e7',
+        cursor: '#ffffff'
       }
     });
 
@@ -159,55 +159,55 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
   }, [deployLogs, activeTab]);
 
   return (
-    <div className="flex-1 flex flex-col min-h-[140px] border border-[#232a3f]/75 rounded-xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.4)] bg-[#06080d]/92">
+    <div className="terminal-view-container flex-1 flex flex-col min-h-[140px] border border-[var(--border)] rounded-lg overflow-hidden bg-[#09090b]">
       {/* Header Tab Group */}
-      <div className="px-4 py-2 border-b border-[#232a3f]/75 bg-[#111111] flex justify-between items-center shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="flex gap-1.5 mr-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56] inline-block" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e] inline-block" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f] inline-block" />
-          </div>
-
-          <div className="flex gap-1 bg-white/5 p-0.5 rounded-md border border-[#232a3f]/75">
+      <div className="px-3 py-2 border-b border-[var(--border)] bg-[var(--bg-card)] flex justify-between items-center shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="flex gap-1 bg-[var(--bg-elevated)] p-0.5 rounded-md border border-[var(--border)]">
             <button
               type="button"
               onClick={() => setActiveTab('pty')}
-              className={`px-2.5 py-1 text-[11px] font-semibold rounded transition-all cursor-pointer ${
-                activeTab === 'pty' ? 'bg-[#10b981] text-black font-bold' : 'text-[#94a3b8] hover:text-white'
+              className={`px-2.5 py-1 text-[11px] font-medium rounded transition cursor-pointer ${
+                activeTab === 'pty'
+                  ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                  : 'bg-transparent text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
               }`}
             >
-              💻 Interactive Terminal
+              Interactive Terminal
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('deploy')}
-              className={`px-2.5 py-1 text-[11px] font-semibold rounded transition-all cursor-pointer ${
-                activeTab === 'deploy' ? 'bg-[#10b981] text-black font-bold' : 'text-[#94a3b8] hover:text-white'
+              className={`px-2.5 py-1 text-[11px] font-medium rounded transition cursor-pointer ${
+                activeTab === 'deploy'
+                  ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                  : 'bg-transparent text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
               }`}
             >
-              🚀 Deploy Logs
+              Deploy Logs
             </button>
           </div>
 
-          <div className="font-mono text-xs text-[#10b981] font-semibold truncate max-w-[280px]">
-            <span>{pwdPath || '~'}</span> <span className="font-bold">$</span>
+          <div className="font-mono text-xs text-[var(--text-dim)] truncate max-w-[280px]">
+            <span>{pwdPath || '~'}</span> <span className="text-[var(--text-main)] font-bold">$</span>
           </div>
         </div>
 
-        <span className="font-mono text-xs text-[#94a3b8] uppercase font-bold">{termStatus}</span>
+        <span className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+          {termStatus}
+        </span>
       </div>
 
       {/* Terminal View 1: xterm PTY */}
       <div
         ref={terminalRef}
-        className={`flex-1 p-2 overflow-hidden ${activeTab === 'pty' ? 'block' : 'hidden'}`}
+        className={`flex-1 p-2 overflow-hidden bg-[#09090b] ${activeTab === 'pty' ? 'block' : 'hidden'}`}
       />
 
       {/* Terminal View 2: Deploy Logs Console */}
       <div
         ref={deployLogsRef}
-        className={`flex-1 p-3 font-mono text-xs text-[#38bdf8] overflow-y-auto whitespace-pre-wrap leading-relaxed ${
+        className={`flex-1 p-3 font-mono text-xs text-zinc-300 bg-[#09090b] overflow-y-auto whitespace-pre-wrap leading-relaxed custom-scrollbar ${
           activeTab === 'deploy' ? 'block' : 'hidden'
         }`}
       >
@@ -215,9 +215,9 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
       </div>
 
       {/* Snippet Quick Bar */}
-      <div className="px-3 py-1.5 bg-[#0c0f17] border-t border-[#232a3f]/75 flex items-center gap-2 overflow-x-auto shrink-0 scrollbar-none">
-        <span className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider shrink-0">
-          ⚡ Snippets:
+      <div className="px-3 py-1.5 bg-[var(--bg-card)] border-t border-[var(--border)] flex items-center gap-2 overflow-x-auto shrink-0 scrollbar-none">
+        <span className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider shrink-0">
+          Snippets:
         </span>
         <div className="flex gap-1.5 items-center flex-1 overflow-x-auto">
           {snippets.map((snip, i) => (
@@ -225,7 +225,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
               key={i}
               type="button"
               onClick={() => handleRunSnippet(snip)}
-              className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 border border-[#232a3f]/75 text-[#94a3b8] hover:text-white hover:border-[#10b981] transition-all shrink-0 cursor-pointer"
+              className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] transition shrink-0 cursor-pointer"
             >
               {snip}
             </button>
@@ -234,7 +234,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
         <button
           type="button"
           onClick={handleAddSnippet}
-          className="text-[10px] px-2 py-0.5 rounded border border-dashed border-[#232a3f]/75 text-[#94a3b8] hover:text-white shrink-0 cursor-pointer"
+          className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-dashed border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] transition shrink-0 cursor-pointer"
         >
           + Add Snippet
         </button>

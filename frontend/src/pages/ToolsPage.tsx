@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Code, FileText, Database, Shield, Globe, Terminal, Clock, QrCode, Layers, GitCompare, Wrench, Download, Upload, Copy, Check, Play, RefreshCw, Send, Radio, Lock, Key, Hash, ChevronDown, ChevronUp, Smartphone } from 'lucide-react';
+import { ArrowLeft, Code, FileText, Database, Shield, Globe, Terminal, Clock, QrCode, Layers, GitCompare, Wrench, Download, Upload, Copy, Check, Play, RefreshCw, Send, Radio, Lock, Key, Hash, ChevronDown, ChevronUp, Smartphone, AlertTriangle, Table, FileJson } from 'lucide-react';
 import { parseKVString } from '@/utils/kvParser';
+import { renderMarkdown } from '@/utils/markdownRenderer';
 import { AndroidTool } from '@/components/tools/AndroidTool';
+import { EnvFormatterTool } from '@/components/tools/EnvFormatterTool';
 
 interface ToolsPageProps {
   onBackToDashboard: () => void;
@@ -531,38 +533,39 @@ async function checkServiceHealth(port) {
   const dnsRecordsList = dnsResult?.records || dnsResult?.data?.records || (Array.isArray(dnsResult) ? dnsResult : null);
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#030508] text-[#f1f5f9] font-sans antialiased overflow-hidden">
+    <div className="flex flex-col h-screen w-screen bg-[var(--bg-body)] text-[var(--text-main)] font-sans antialiased overflow-hidden">
       {/* Header Bar */}
-      <header className="px-6 py-3 border-b border-white/10 bg-[#07090e]/90 backdrop-blur-xl flex justify-between items-center shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-            <Wrench className="w-4 h-4 text-emerald-400" />
+      <header className="h-12 px-4 border-b border-[var(--border)] bg-[var(--bg-card)] flex justify-between items-center shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="w-6 h-6 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center">
+            <Wrench className="w-3.5 h-3.5 text-[var(--text-main)]" />
           </div>
-          <h1 className="text-sm font-bold text-white tracking-wide">
-            <span className="text-emerald-400">IDS</span> Tools Suite
+          <h1 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+            IDS Tools Suite
           </h1>
         </div>
 
         <button
           type="button"
           onClick={onBackToDashboard}
-          className="px-4 py-1.5 text-xs font-semibold rounded-full border border-white/10 bg-white/5 hover:bg-white/10 text-white flex items-center gap-2 transition-all cursor-pointer shadow-sm hover:scale-[1.02] active:scale-[0.98]"
+          className="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] flex items-center gap-1.5 transition cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-emerald-400" /> Dashboard
+          <ArrowLeft className="w-3.5 h-3.5" /> Dashboard
         </button>
       </header>
 
       {/* Main Workspace Container */}
       <div className="flex flex-1 overflow-hidden w-full h-full min-h-0">
         {/* Sidebar Navigation */}
-        <aside className="w-64 border-r border-white/10 bg-[#07090e]/80 backdrop-blur-md p-3 space-y-1 overflow-y-auto shrink-0">
-          <div className="px-3 py-2 text-[10px] font-bold text-[#94a3b8] uppercase tracking-widest">
-            Utility Tools (14 Suite)
+        <aside className="w-60 border-r border-[var(--border)] bg-[var(--bg-card)] p-2.5 space-y-1 overflow-y-auto shrink-0 custom-scrollbar">
+          <div className="px-2.5 py-1.5 text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            Utility Tools
           </div>
           {[
             { id: 'android', label: 'Android & Scrcpy', icon: Smartphone, shortcut: 'Alt+Shift+A' },
             { id: 'markdown', label: 'Markdown Preview', icon: FileText, shortcut: 'Alt+Shift+1' },
             { id: 'json', label: 'JSON Formatter', icon: Code, shortcut: 'Alt+Shift+2' },
+            { id: 'env', label: 'ENV Formatter', icon: Key, shortcut: 'Alt+Shift+E' },
             { id: 'jwt', label: 'JWT Decoder', icon: Layers, shortcut: 'Alt+Shift+3' },
             { id: 'kv', label: 'KV to JSON Parser', icon: FileText, shortcut: 'Alt+Shift+4' },
             { id: 'diff', label: 'Text Diff Compare', icon: GitCompare, shortcut: 'Alt+Shift+5' },
@@ -582,18 +585,18 @@ async function checkServiceHealth(port) {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`w-full text-xs font-semibold px-3.5 py-2.5 rounded-xl flex items-center justify-between transition-all duration-200 text-left cursor-pointer ${
+                className={`w-full text-xs font-medium px-2.5 py-2 rounded-md border flex items-center justify-between transition text-left cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-[0_4px_15px_rgba(16,185,129,0.25)] font-bold'
-                    : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
+                    ? 'bg-[var(--bg-active)] text-[var(--text-main)] border-[var(--border-strong)] font-semibold'
+                    : 'bg-transparent border-transparent text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{t.label}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{t.label}</span>
                 </div>
                 {t.shortcut && (
-                  <span className="text-[9px] opacity-60 font-mono border border-white/10 px-1.5 py-0.5 rounded">{t.shortcut}</span>
+                  <span className="text-[9px] text-[var(--text-muted)] font-mono shrink-0 ml-1">{t.shortcut}</span>
                 )}
               </button>
             );
@@ -601,49 +604,39 @@ async function checkServiceHealth(port) {
         </aside>
 
         {/* Content Workspace Panel */}
-        <main className="flex-1 p-6 overflow-hidden bg-[#05070c] flex flex-col w-full h-full min-h-0 min-w-0">
+        <main className="flex-1 p-6 overflow-hidden bg-[var(--bg-body)] flex flex-col w-full h-full min-h-0 min-w-0">
           {/* Tool 1: Markdown */}
           {activeTab === 'markdown' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
               <div className="flex justify-between items-center shrink-0">
-                <h2 className="text-xs font-bold text-white uppercase tracking-wider">Markdown Editor & Live Render</h2>
+                <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">Markdown Editor & Live Render</h2>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => insertMdPreset('**', '**')} className="px-2.5 py-1 text-[11px] font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-lg text-white">**B**</button>
-                  <button type="button" onClick={() => insertMdPreset('*', '*')} className="px-2.5 py-1 text-[11px] font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-lg text-white">*I*</button>
-                  <button type="button" onClick={() => insertMdPreset('### ')} className="px-2.5 py-1 text-[11px] font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-lg text-white">#</button>
-                  <button type="button" onClick={() => insertMdPreset('```js\n', '\n```')} className="px-2.5 py-1 text-[11px] font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-lg text-white">&lt;/&gt;</button>
-                  <button type="button" onClick={() => copyText('md', mdInput)} className="px-3 py-1 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full cursor-pointer">
-                    {copiedKey === 'md' ? '✅ Copied Raw' : 'Copy Raw'}
+                  <button type="button" onClick={() => insertMdPreset('**', '**')} className="px-2.5 py-1 text-[11px] font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-lg text-[var(--text-main)]">**B**</button>
+                  <button type="button" onClick={() => insertMdPreset('*', '*')} className="px-2.5 py-1 text-[11px] font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-lg text-[var(--text-main)]">*I*</button>
+                  <button type="button" onClick={() => insertMdPreset('### ')} className="px-2.5 py-1 text-[11px] font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-lg text-[var(--text-main)]">#</button>
+                  <button type="button" onClick={() => insertMdPreset('```js\n', '\n```')} className="px-2.5 py-1 text-[11px] font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-lg text-[var(--text-main)]">&lt;/&gt;</button>
+                  <button type="button" onClick={() => copyText('md', mdInput)} className="px-3 py-1 text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] border border-[var(--border)] rounded-md cursor-pointer flex items-center gap-1.5">
+                    {copiedKey === 'md' ? <><Check className="w-3.5 h-3.5" /> Copied Raw</> : <><Copy className="w-3.5 h-3.5" /> Copy Raw</>}
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-5 w-full h-full min-h-0 overflow-hidden">
+              <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full h-full min-h-0 overflow-hidden">
                 <textarea
                   value={mdInput}
                   onChange={e => setMdInput(e.target.value)}
-                  className="w-full h-full p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-white focus:outline-none focus:border-emerald-500 leading-relaxed resize-none overflow-y-auto"
+                  className="w-full h-full p-4 text-xs font-mono bg-[var(--bg-card)] border border-[var(--border)] rounded-md text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)] leading-relaxed resize-none overflow-y-auto custom-scrollbar"
                   placeholder="Type markdown code here..."
                 />
-                <div className="w-full h-full p-5 bg-black/40 border border-white/10 rounded-2xl overflow-y-auto leading-relaxed text-xs">
-                  <div className="font-sans text-xs space-y-3">
-                    <h1 className="text-lg font-bold text-emerald-400 border-b border-white/10 pb-2">IDS Developer Documentation</h1>
-                    <p className="text-[#94a3b8]">Welcome to <strong className="text-white">IDS Tools Suite</strong>!</p>
-                    <h3 className="font-bold text-white mt-3">Key Features:</h3>
-                    <ul className="list-disc pl-5 text-[#94a3b8] space-y-1">
-                      <li>Parallel Multi-Deploy Orchestrator</li>
-                      <li>VPN Mesh Control System</li>
-                      <li>Real-time Git Branch & Commit Manager</li>
-                      <li>Remote Server Health & Agent Metrics</li>
-                    </ul>
-                  </div>
+                <div className="w-full h-full p-5 bg-[var(--bg-card)] border border-[var(--border)] rounded-md overflow-y-auto leading-relaxed text-xs custom-scrollbar">
+                  {renderMarkdown(mdInput)}
                 </div>
               </div>
 
-              <div className="p-2.5 px-4 bg-black/40 border border-white/10 rounded-xl flex gap-6 text-[11px] text-[#94a3b8] font-mono shrink-0">
-                <span>Words: <strong className="text-white">{wordCount}</strong></span>
-                <span>Characters: <strong className="text-white">{charCount}</strong></span>
-                <span>Reading Time: <strong className="text-emerald-400">~{readTime} min</strong></span>
+              <div className="p-2.5 px-4 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md flex gap-6 text-[11px] text-[var(--text-dim)] font-mono shrink-0">
+                <span>Words: <strong className="text-[var(--text-main)]">{wordCount}</strong></span>
+                <span>Characters: <strong className="text-[var(--text-main)]">{charCount}</strong></span>
+                <span>Reading Time: <strong className="text-[var(--text-main)]">~{readTime} min</strong></span>
               </div>
             </div>
           )}
@@ -652,13 +645,13 @@ async function checkServiceHealth(port) {
           {activeTab === 'json' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
               <div className="flex justify-between items-center shrink-0">
-                <h2 className="text-xs font-bold text-white uppercase tracking-wider">JSON Formatter & Tree Viewer</h2>
+                <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">JSON Formatter & Tree Viewer</h2>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => formatJson(2)}
-                    className={`px-4 py-1.5 text-xs font-bold rounded-full cursor-pointer transition-all ${
-                      jsonIndent === 2 ? 'bg-emerald-500 text-white shadow-md font-bold' : 'bg-white/10 text-[#94a3b8] hover:text-white hover:bg-white/20'
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition ${
+                      jsonIndent === 2 ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]' : 'bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
                     }`}
                   >
                     Beautify (2 Spaces)
@@ -666,8 +659,8 @@ async function checkServiceHealth(port) {
                   <button
                     type="button"
                     onClick={() => formatJson(4)}
-                    className={`px-4 py-1.5 text-xs font-bold rounded-full cursor-pointer transition-all ${
-                      jsonIndent === 4 ? 'bg-emerald-500 text-white shadow-md font-bold' : 'bg-white/10 text-[#94a3b8] hover:text-white hover:bg-white/20'
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition ${
+                      jsonIndent === 4 ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]' : 'bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
                     }`}
                   >
                     Beautify (4 Spaces)
@@ -675,8 +668,8 @@ async function checkServiceHealth(port) {
                   <button
                     type="button"
                     onClick={() => formatJson(0)}
-                    className={`px-4 py-1.5 text-xs font-bold rounded-full cursor-pointer transition-all ${
-                      jsonIndent === 0 ? 'bg-emerald-500 text-white shadow-md font-bold' : 'bg-white/10 text-[#94a3b8] hover:text-white hover:bg-white/20'
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition ${
+                      jsonIndent === 0 ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]' : 'bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
                     }`}
                   >
                     Minify
@@ -684,9 +677,9 @@ async function checkServiceHealth(port) {
                   <button
                     type="button"
                     onClick={() => copyText('json', jsonOutput)}
-                    className="px-4 py-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 text-white rounded-full cursor-pointer border border-white/10"
+                    className="px-3 py-1.5 text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] rounded-md cursor-pointer border border-[var(--border)] flex items-center gap-1.5"
                   >
-                    {copiedKey === 'json' ? '✅ Copied' : 'Copy JSON'}
+                    {copiedKey === 'json' ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy JSON</>}
                   </button>
                 </div>
               </div>
@@ -695,10 +688,10 @@ async function checkServiceHealth(port) {
                 <textarea
                   value={jsonInput}
                   onChange={e => setJsonInput(e.target.value)}
-                  className="w-full h-full p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-white focus:outline-none focus:border-emerald-500 overflow-y-auto resize-none"
+                  className="w-full h-full p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)] overflow-y-auto resize-none"
                   placeholder="Paste raw JSON here..."
                 />
-                <pre className="w-full h-full p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-[#38bdf8] overflow-y-auto m-0">
+                <pre className="w-full h-full p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] overflow-y-auto m-0">
                   {jsonOutput || 'Formatted output will appear here...'}
                 </pre>
               </div>
@@ -708,44 +701,44 @@ async function checkServiceHealth(port) {
           {/* Tool 3: Bcrypt */}
           {activeTab === 'bcrypt' && (
             <div className="flex-1 flex flex-col space-y-6 w-full max-w-4xl overflow-y-auto">
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">Bcrypt Password Hashing & Verification</h2>
-              <div className="p-6 rounded-2xl border border-white/10 bg-black/40 space-y-4">
-                <label className="text-[10px] font-bold text-[#94a3b8] uppercase block">Generate Hash</label>
+              <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider shrink-0">Bcrypt Password Hashing & Verification</h2>
+              <div className="p-6 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] space-y-4">
+                <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block">Generate Hash</label>
                 <div className="flex gap-3">
                   <input
                     type="text"
                     value={bcryptPass}
                     onChange={e => setBcryptPass(e.target.value)}
                     placeholder="Enter password to hash"
-                    className="flex-1 p-3 text-xs bg-black/50 border border-white/10 rounded-xl text-white"
+                    className="flex-1 p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)]"
                   />
-                  <button type="button" onClick={handleBcryptHash} className="px-6 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer shadow-md">
+                  <button type="button" onClick={handleBcryptHash} className="px-4 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer transition">
                     Generate Hash
                   </button>
                 </div>
-                {bcryptHash && <pre className="p-3.5 text-xs font-mono text-emerald-400 bg-black/60 rounded-xl border border-white/10">{bcryptHash}</pre>}
+                {bcryptHash && <pre className="p-3.5 text-xs font-mono text-[var(--text-main)] bg-[var(--bg-elevated)] rounded-md border border-[var(--border)]">{bcryptHash}</pre>}
               </div>
 
-              <div className="p-6 rounded-2xl border border-white/10 bg-black/40 space-y-4">
-                <label className="text-[10px] font-bold text-[#94a3b8] uppercase block">Verify Hash Match</label>
+              <div className="p-6 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] space-y-4">
+                <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block">Verify Hash Match</label>
                 <input
                   type="text"
                   value={bcryptVerifyPass}
                   onChange={e => setBcryptVerifyPass(e.target.value)}
                   placeholder="Raw password"
-                  className="w-full p-3 text-xs bg-black/50 border border-white/10 rounded-xl text-white mb-2"
+                  className="w-full p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] mb-2"
                 />
                 <input
                   type="text"
                   value={bcryptVerifyHash}
                   onChange={e => setBcryptVerifyHash(e.target.value)}
                   placeholder="Bcrypt Hash ($2a$...)"
-                  className="w-full p-3 text-xs bg-black/50 border border-white/10 rounded-xl text-white mb-2"
+                  className="w-full p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] mb-2"
                 />
-                <button type="button" onClick={handleBcryptVerify} className="px-6 py-2 text-xs font-bold bg-amber-500 text-black rounded-full cursor-pointer shadow-md">
+                <button type="button" onClick={handleBcryptVerify} className="px-4 py-2 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer transition">
                   Verify Match
                 </button>
-                {bcryptVerifyResult && <div className="text-xs font-bold text-white mt-2 font-mono p-3 bg-black/60 rounded-xl border border-white/10">{bcryptVerifyResult}</div>}
+                {bcryptVerifyResult && <div className="text-xs font-bold text-[var(--text-main)] mt-2 font-mono p-3 bg-[var(--bg-elevated)] rounded-md border border-[var(--border)]">{bcryptVerifyResult}</div>}
               </div>
             </div>
           )}
@@ -753,24 +746,24 @@ async function checkServiceHealth(port) {
           {/* Tool 4: HMAC Generator */}
           {activeTab === 'hmac' && (
             <div className="flex-1 flex flex-col space-y-6 w-full max-w-4xl overflow-y-auto">
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">HMAC Secret Hash Generator</h2>
-              <div className="p-6 rounded-2xl border border-white/10 bg-black/40 space-y-4">
+              <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider shrink-0">HMAC Secret Hash Generator</h2>
+              <div className="p-6 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1">Secret Key</label>
+                    <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1">Secret Key</label>
                     <input
                       type="text"
                       value={hmacSecret}
                       onChange={e => setHmacSecret(e.target.value)}
-                      className="w-full p-3 text-xs bg-black/50 border border-white/10 rounded-xl text-white"
+                      className="w-full p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)]"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1">Algorithm</label>
+                    <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1">Algorithm</label>
                     <select
                       value={hmacAlgo}
                       onChange={e => setHmacAlgo(e.target.value)}
-                      className="w-full p-3 text-xs bg-black/50 border border-white/10 rounded-xl text-emerald-400 font-bold"
+                      className="w-full p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-bold"
                     >
                       <option value="SHA-256">SHA-256</option>
                       <option value="SHA-512">SHA-512</option>
@@ -780,23 +773,23 @@ async function checkServiceHealth(port) {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1">Message Payload</label>
+                  <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1">Message Payload</label>
                   <textarea
                     value={hmacMessage}
                     onChange={e => setHmacMessage(e.target.value)}
                     rows={3}
-                    className="w-full p-3 text-xs bg-black/50 border border-white/10 rounded-xl text-white font-mono"
+                    className="w-full p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono"
                   />
                 </div>
 
-                <button type="button" onClick={generateHmac} className="px-6 py-2 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer shadow-md">
+                <button type="button" onClick={generateHmac} className="px-4 py-2 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer transition">
                   Compute HMAC Hex Digest
                 </button>
 
                 {hmacOutput && (
                   <div>
-                    <label className="text-[10px] font-bold text-emerald-400 uppercase block mb-1">Hex Digest Output</label>
-                    <pre className="p-3.5 text-xs font-mono text-emerald-400 bg-black/60 rounded-xl border border-white/10 break-all">{hmacOutput}</pre>
+                    <label className="text-[10px] font-bold text-[var(--text-main)] uppercase block mb-1">Hex Digest Output</label>
+                    <pre className="p-3.5 text-xs font-mono text-[var(--text-main)] bg-[var(--bg-elevated)] rounded-md border border-[var(--border)] break-all">{hmacOutput}</pre>
                   </div>
                 )}
               </div>
@@ -807,28 +800,28 @@ async function checkServiceHealth(port) {
           {activeTab === 'jwt' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
               <div className="flex justify-between items-center shrink-0">
-                <h2 className="text-xs font-bold text-white uppercase tracking-wider">JWT Token Inspector</h2>
+                <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">JWT Token Inspector</h2>
                 {jwtExpStatus && (
-                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white">{jwtExpStatus}</span>
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-main)]">{jwtExpStatus}</span>
                 )}
               </div>
               <textarea
                 value={jwtToken}
                 onChange={e => setJwtToken(e.target.value)}
                 rows={3}
-                className="w-full p-3.5 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-white focus:outline-none focus:border-emerald-500 shrink-0"
+                className="w-full p-3.5 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)] shrink-0"
               />
-              <button type="button" onClick={decodeJwt} className="px-6 py-1.5 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer shadow-md shrink-0 self-start">
+              <button type="button" onClick={decodeJwt} className="px-4 py-1.5 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer shrink-0 self-start transition">
                 Decode Token
               </button>
               <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-5 w-full h-full min-h-0 overflow-hidden">
                 <div className="flex flex-col h-full min-h-0">
-                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1.5 shrink-0">Header</label>
-                  <pre className="flex-1 p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-[#38bdf8] overflow-y-auto m-0">{jwtHeader}</pre>
+                  <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1.5 shrink-0">Header</label>
+                  <pre className="flex-1 p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] overflow-y-auto m-0">{jwtHeader}</pre>
                 </div>
                 <div className="flex flex-col h-full min-h-0">
-                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1.5 shrink-0">Payload</label>
-                  <pre className="flex-1 p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-emerald-400 overflow-y-auto m-0">{jwtPayload}</pre>
+                  <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1.5 shrink-0">Payload</label>
+                  <pre className="flex-1 p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] overflow-y-auto m-0">{jwtPayload}</pre>
                 </div>
               </div>
             </div>
@@ -838,31 +831,31 @@ async function checkServiceHealth(port) {
           {activeTab === 'curl' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
               <div className="flex justify-between items-center shrink-0">
-                <h2 className="text-xs font-bold text-white uppercase tracking-wider">cURL Online Request Runner</h2>
+                <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">cURL Online Request Runner</h2>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-[#94a3b8]">Status: <strong className="text-emerald-400 font-mono">{curlStatus}</strong></span>
-                  <span className="text-xs text-[#94a3b8]">Time: <strong className="text-white font-mono">{curlRespTime} ms</strong></span>
-                  <button type="button" onClick={handleCurlRun} className="px-6 py-1.5 text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-full cursor-pointer shadow-md transition-all">
-                    🚀 Execute Request
+                  <span className="text-xs text-[var(--text-dim)]">Status: <strong className="text-[var(--text-main)] font-mono">{curlStatus}</strong></span>
+                  <span className="text-xs text-[var(--text-dim)]">Time: <strong className="text-[var(--text-main)] font-mono">{curlRespTime} ms</strong></span>
+                  <button type="button" onClick={handleCurlRun} className="px-5 py-1.5 text-xs font-bold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer transition-all flex items-center gap-1.5">
+                    <Play className="w-3.5 h-3.5" /> Execute Request
                   </button>
                 </div>
               </div>
 
               <div className="space-y-1.5 shrink-0">
-                <label className="text-[10px] font-bold text-[#94a3b8] uppercase block">Paste cURL Command</label>
+                <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block">Paste cURL Command</label>
                 <textarea
                   value={curlRawCmd}
                   onChange={e => setCurlRawCmd(e.target.value)}
                   rows={3}
-                  className="w-full p-3.5 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full p-3.5 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)]"
                   placeholder="Paste cURL command..."
                 />
               </div>
 
               <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-5 w-full h-full min-h-0 overflow-hidden">
                 <div className="flex flex-col h-full min-h-0">
-                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1.5 shrink-0">Response Headers</label>
-                  <pre className="flex-1 p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-[#94a3b8] overflow-y-auto m-0">
+                  <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1.5 shrink-0">Response Headers</label>
+                  <pre className="flex-1 p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-dim)] overflow-y-auto m-0">
                     {curlRespHeaders || 'Headers will appear here...'}
                   </pre>
                 </div>
@@ -874,7 +867,7 @@ async function checkServiceHealth(port) {
                         type="button"
                         onClick={() => setCurlRespTab('preview')}
                         className={`text-[11px] font-bold pb-1 cursor-pointer transition-all ${
-                          curlRespTab === 'preview' ? 'text-emerald-400 border-b-2 border-emerald-400' : 'text-[#94a3b8] hover:text-white'
+                          curlRespTab === 'preview' ? 'text-[var(--text-main)] border-b-2 border-[var(--border-strong)]' : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                         }`}
                       >
                         Preview
@@ -883,18 +876,18 @@ async function checkServiceHealth(port) {
                         type="button"
                         onClick={() => setCurlRespTab('raw')}
                         className={`text-[11px] font-bold pb-1 cursor-pointer transition-all ${
-                          curlRespTab === 'raw' ? 'text-emerald-400 border-b-2 border-emerald-400' : 'text-[#94a3b8] hover:text-white'
+                          curlRespTab === 'raw' ? 'text-[var(--text-main)] border-b-2 border-[var(--border-strong)]' : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                         }`}
                       >
                         Raw Response
                       </button>
                     </div>
-                    <button type="button" onClick={() => copyText('curl', curlResult)} className="text-[10px] font-bold text-[#94a3b8] hover:text-white cursor-pointer">
-                      {copiedKey === 'curl' ? '✅ Copied' : 'Copy'}
+                    <button type="button" onClick={() => copyText('curl', curlResult)} className="text-[10px] font-bold text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer flex items-center gap-1">
+                      {copiedKey === 'curl' ? <><Check className="w-3 h-3" /> Copied</> : <><Copy className="w-3 h-3" /> Copy</>}
                     </button>
                   </div>
 
-                  <pre className="flex-1 p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-[#38bdf8] overflow-y-auto m-0">
+                  <pre className="flex-1 p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] overflow-y-auto m-0">
                     {curlResult || 'Response payload will appear here...'}
                   </pre>
                 </div>
@@ -906,25 +899,25 @@ async function checkServiceHealth(port) {
           {activeTab === 'dns' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
               <div className="flex justify-between items-center shrink-0">
-                <h2 className="text-xs font-bold text-white uppercase tracking-wider">DNS Dig / Whois / GeoIP Lookup</h2>
+                <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">DNS Dig / Whois / GeoIP Lookup</h2>
                 <div className="flex gap-3">
                   <button
                     type="button"
                     onClick={() => setDnsSubTab('records')}
-                    className={`px-4 py-1 text-xs font-bold rounded-full transition-all ${
-                      dnsSubTab === 'records' ? 'bg-emerald-500 text-white' : 'bg-white/5 text-[#94a3b8] hover:text-white'
+                    className={`px-3.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1.5 cursor-pointer ${
+                      dnsSubTab === 'records' ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]' : 'bg-[var(--bg-elevated)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
                     }`}
                   >
-                    📊 DNS Table
+                    <Table className="w-3.5 h-3.5" /> DNS Table
                   </button>
                   <button
                     type="button"
                     onClick={() => setDnsSubTab('raw')}
-                    className={`px-4 py-1 text-xs font-bold rounded-full transition-all ${
-                      dnsSubTab === 'raw' ? 'bg-emerald-500 text-white' : 'bg-white/5 text-[#94a3b8] hover:text-white'
+                    className={`px-3.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1.5 cursor-pointer ${
+                      dnsSubTab === 'raw' ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]' : 'bg-[var(--bg-elevated)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
                     }`}
                   >
-                    📄 Raw JSON
+                    <FileJson className="w-3.5 h-3.5" /> Raw JSON
                   </button>
                 </div>
               </div>
@@ -935,12 +928,12 @@ async function checkServiceHealth(port) {
                   value={dnsDomain}
                   onChange={e => setDnsDomain(e.target.value)}
                   placeholder="Domain name (e.g. google.com)"
-                  className="flex-1 p-3 text-xs bg-black/40 border border-white/10 rounded-xl text-white font-mono"
+                  className="flex-1 p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono"
                 />
                 <select
                   value={dnsRecordType}
                   onChange={e => setDnsRecordType(e.target.value)}
-                  className="p-3 text-xs bg-black/40 border border-white/10 rounded-xl text-emerald-400 font-bold"
+                  className="p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-bold"
                 >
                   <option value="ALL">ALL Records</option>
                   <option value="A">A (IPv4)</option>
@@ -950,37 +943,37 @@ async function checkServiceHealth(port) {
                   <option value="NS">NS (Name Server)</option>
                   <option value="TXT">TXT (Text)</option>
                 </select>
-                <button type="button" onClick={handleDnsLookup} className="px-6 text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-full cursor-pointer shadow-md transition-all">
+                <button type="button" onClick={handleDnsLookup} className="px-4 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer transition">
                   Lookup DNS
                 </button>
               </div>
 
-              <div className="flex-1 border border-white/10 rounded-2xl bg-black/40 overflow-hidden flex flex-col h-full min-h-0">
+              <div className="flex-1 border border-[var(--border)] rounded-lg bg-[var(--bg-elevated)] overflow-hidden flex flex-col h-full min-h-0">
                 {dnsSubTab === 'records' && Array.isArray(dnsRecordsList) ? (
                   <div className="flex-1 overflow-y-auto p-4">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-white/10 text-emerald-400 font-bold">
+                        <tr className="border-b border-[var(--border)] text-[var(--text-main)] font-bold">
                           <th className="p-3 w-32">Record Type</th>
                           <th className="p-3">Resolved Value</th>
                         </tr>
                       </thead>
                       <tbody>
                         {dnsRecordsList.map((r: any, idx: number) => (
-                          <tr key={idx} className="border-b border-white/5 font-mono hover:bg-white/5">
+                          <tr key={idx} className="border-b border-[var(--border)] font-mono hover:bg-[var(--bg-elevated)]">
                             <td className="p-3">
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)]">
                                 {r.type || 'A'}
                               </span>
                             </td>
-                            <td className="p-3 text-white font-bold">{r.value || JSON.stringify(r)}</td>
+                            <td className="p-3 text-[var(--text-main)] font-bold">{r.value || JSON.stringify(r)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 ) : (
-                  <pre className="flex-1 p-4 text-xs font-mono text-emerald-400 overflow-y-auto m-0">
+                  <pre className="flex-1 p-4 text-xs font-mono text-[var(--text-main)] overflow-y-auto m-0">
                     {dnsResult ? JSON.stringify(dnsResult, null, 2) : 'Query results will appear here...'}
                   </pre>
                 )}
@@ -992,10 +985,10 @@ async function checkServiceHealth(port) {
           {activeTab === 'sql' && (
             <div className="flex-1 flex flex-col space-y-3 w-full h-full min-h-0 overflow-hidden">
               {/* Top Toolbar matching templates/tools.html */}
-              <div className="flex justify-between items-center gap-3 shrink-0 flex-wrap bg-black/40 p-2.5 px-4 rounded-2xl border border-white/10">
+              <div className="flex justify-between items-center gap-3 shrink-0 flex-wrap bg-[var(--bg-elevated)] p-2.5 px-4 rounded-lg border border-[var(--border)]">
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                    🗄️ SQL Preview & Schema
+                  <span className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider flex items-center gap-2">
+                    <Database className="w-3.5 h-3.5 text-[var(--text-dim)]" /> SQL Preview & Schema
                   </span>
                   <select
                     value={sqlSelectedTable}
@@ -1006,25 +999,25 @@ async function checkServiceHealth(port) {
                         loadSQLSchema(t);
                       }
                     }}
-                    className="p-1 px-3 text-xs bg-black/50 border border-white/10 rounded-xl text-emerald-400 font-mono font-bold"
+                    className="p-1 px-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono font-bold"
                   >
                     <option value="">-- Select DB Table --</option>
                     {sqlTables.map(t => (
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </select>
-                  <button type="button" onClick={loadSQLTables} className="px-2.5 py-1 text-xs font-semibold rounded-xl border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white cursor-pointer">
-                    🔄 Refresh Tables
+                  <button type="button" onClick={loadSQLTables} className="px-2.5 py-1 text-xs font-semibold rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer flex items-center gap-1.5">
+                    <RefreshCw className="w-3 h-3" /> Refresh Tables
                   </button>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => insertSqlPreset('update')} className="px-3 py-1 text-xs font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-xl text-white">UPDATE Demo</button>
-                  <button type="button" onClick={() => insertSqlPreset('insert')} className="px-3 py-1 text-xs font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-xl text-white">INSERT Demo</button>
-                  <button type="button" onClick={() => insertSqlPreset('delete')} className="px-3 py-1 text-xs font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-xl text-white">DELETE Demo</button>
-                  <button type="button" onClick={() => insertSqlPreset('select')} className="px-3 py-1 text-xs font-bold bg-white/5 hover:bg-white/15 border border-white/10 rounded-xl text-white">SELECT Demo</button>
-                  <button type="button" onClick={handleSqlPreview} disabled={sqlLoading} className="px-5 py-1 text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-full cursor-pointer shadow-md transition-all">
-                    {sqlLoading ? '⚡ Executing...' : '⚡ Preview Changes (Dry-Run)'}
+                  <button type="button" onClick={() => insertSqlPreset('update')} className="px-3 py-1 text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-md text-[var(--text-main)]">UPDATE Demo</button>
+                  <button type="button" onClick={() => insertSqlPreset('insert')} className="px-3 py-1 text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-md text-[var(--text-main)]">INSERT Demo</button>
+                  <button type="button" onClick={() => insertSqlPreset('delete')} className="px-3 py-1 text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-md text-[var(--text-main)]">DELETE Demo</button>
+                  <button type="button" onClick={() => insertSqlPreset('select')} className="px-3 py-1 text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-md text-[var(--text-main)]">SELECT Demo</button>
+                  <button type="button" onClick={handleSqlPreview} disabled={sqlLoading} className="px-4 py-1 text-xs font-bold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer transition-all flex items-center gap-1.5">
+                    <Play className="w-3 h-3" /> {sqlLoading ? 'Executing...' : 'Preview Changes'}
                   </button>
                 </div>
               </div>
@@ -1034,35 +1027,35 @@ async function checkServiceHealth(port) {
                 {/* Left Column: Query Editor + Real Schema Table */}
                 <div className="flex flex-col h-full min-h-0 space-y-3">
                   {/* Query Editor with Live Table Extraction */}
-                  <div className="flex-1 flex flex-col bg-black/40 border border-white/10 rounded-2xl p-4 min-h-0">
+                  <div className="flex-1 flex flex-col bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg p-4 min-h-0">
                     <div className="flex justify-between items-center shrink-0 mb-2">
-                      <label className="text-[11px] font-bold text-white uppercase">SQL Query Editor</label>
-                      <span className="text-[10px] text-[#94a3b8]">Shortcut: Ctrl + Enter to Preview</span>
+                      <label className="text-[11px] font-bold text-[var(--text-main)] uppercase">SQL Query Editor</label>
+                      <span className="text-[10px] text-[var(--text-dim)]">Shortcut: Ctrl + Enter to Preview</span>
                     </div>
                     <textarea
                       value={sqlQuery}
                       onChange={e => handleSqlQueryChange(e.target.value)}
-                      className="flex-1 w-full h-full text-xs font-mono bg-transparent text-white focus:outline-none resize-none overflow-y-auto leading-relaxed"
+                      className="flex-1 w-full h-full text-xs font-mono bg-transparent text-[var(--text-main)] focus:outline-none resize-none overflow-y-auto leading-relaxed"
                       placeholder="Paste or type SQL query..."
                     />
                   </div>
 
                   {/* Real Table Schema Panel */}
-                  <div className="h-56 bg-black/40 border border-white/10 rounded-2xl flex flex-col min-h-0 overflow-hidden shrink-0">
-                    <div className="px-4 py-2 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                        📋 Table Schema: <strong className="text-emerald-400 font-mono">{sqlSelectedTable ? sqlSelectedTable.toUpperCase() : 'NONE SELECTED'}</strong>
+                  <div className="h-56 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg flex flex-col min-h-0 overflow-hidden shrink-0">
+                    <div className="px-4 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border)] flex justify-between items-center shrink-0">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-dim)]">
+                        📋 Table Schema: <strong className="text-[var(--text-main)] font-mono">{sqlSelectedTable ? sqlSelectedTable.toUpperCase() : 'NONE SELECTED'}</strong>
                       </span>
                     </div>
                     <div className="flex-1 overflow-y-auto p-2">
                       {sqlSchemaLoading ? (
-                        <div className="p-4 text-xs text-[#94a3b8] text-center font-mono">Loading real schema from DB...</div>
+                        <div className="p-4 text-xs text-[var(--text-dim)] text-center font-mono">Loading real schema from DB...</div>
                       ) : sqlSchemaFields.length === 0 ? (
-                        <div className="p-4 text-xs text-[#94a3b8] text-center font-mono">Select a table or type a SQL query to auto-inspect schema.</div>
+                        <div className="p-4 text-xs text-[var(--text-dim)] text-center font-mono">Select a table or type a SQL query to auto-inspect schema.</div>
                       ) : (
                         <table className="w-full text-left border-collapse text-[11px] font-mono">
                           <thead>
-                            <tr className="border-b border-white/10 text-emerald-400 font-bold">
+                            <tr className="border-b border-[var(--border)] text-[var(--text-main)] font-bold">
                               <th className="p-2">Field</th>
                               <th className="p-2">Type</th>
                               <th className="p-2 text-center">Null</th>
@@ -1074,14 +1067,14 @@ async function checkServiceHealth(port) {
                             {sqlSchemaFields.map((f: any, idx: number) => {
                               const isPK = f.key === 'PRI';
                               return (
-                                <tr key={idx} className="border-b border-white/5 hover:bg-white/5">
-                                  <td className={`p-2 font-bold ${isPK ? 'text-amber-400' : 'text-white'}`}>{f.field}</td>
-                                  <td className="p-2 text-[#38bdf8]">{f.type}</td>
-                                  <td className="p-2 text-center text-[#94a3b8]">{f.null}</td>
+                                <tr key={idx} className="border-b border-[var(--border)] hover:bg-[var(--bg-elevated)]">
+                                  <td className={`p-2 font-bold ${isPK ? 'text-amber-400' : 'text-[var(--text-main)]'}`}>{f.field}</td>
+                                  <td className="p-2 text-[var(--text-main)]">{f.type}</td>
+                                  <td className="p-2 text-center text-[var(--text-dim)]">{f.null}</td>
                                   <td className="p-2 text-center">
                                     {isPK ? <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">PRI</span> : f.key}
                                   </td>
-                                  <td className="p-2 text-[#94a3b8]">{f.default !== null && f.default !== undefined ? String(f.default) : <em>NULL</em>}</td>
+                                  <td className="p-2 text-[var(--text-dim)]">{f.default !== null && f.default !== undefined ? String(f.default) : <em>NULL</em>}</td>
                                 </tr>
                               );
                             })}
@@ -1093,49 +1086,51 @@ async function checkServiceHealth(port) {
                 </div>
 
                 {/* Right Column: Status Banner + Real Go Backend Results Render */}
-                <div className="flex flex-col h-full min-h-0 space-y-3 bg-black/40 border border-white/10 rounded-2xl p-4 overflow-hidden">
+                <div className="flex flex-col h-full min-h-0 space-y-3 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg p-4 overflow-hidden">
                   {/* Status Banner */}
-                  <div className="p-3 bg-white/5 border border-white/10 rounded-xl space-y-1 shrink-0">
+                  <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md space-y-1 shrink-0">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
+                        <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)] uppercase">
                           {sqlResultData?.operation || 'DRY-RUN'}
                         </span>
-                        <span className="text-xs font-bold text-white font-mono">
-                          Target Table: <strong className="text-emerald-400">'{sqlResultData?.table || sqlSelectedTable || 'N/A'}'</strong>
+                        <span className="text-xs font-bold text-[var(--text-main)] font-mono">
+                          Target Table: <strong className="text-[var(--text-main)]">'{sqlResultData?.table || sqlSelectedTable || 'N/A'}'</strong>
                         </span>
                         {sqlResultData?.table_engine && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono">{sqlResultData.table_engine}</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-main)] font-mono">{sqlResultData.table_engine}</span>
                         )}
                       </div>
                       <div className="flex gap-4 text-xs font-mono">
-                        <span>Affected: <strong className="text-white">{sqlResultData?.rows_affected ?? 0} rows</strong></span>
-                        <span>Time: <strong className="text-emerald-400">{sqlResultData?.time_ms ?? 0} ms</strong></span>
+                        <span>Affected: <strong className="text-[var(--text-main)]">{sqlResultData?.rows_affected ?? 0} rows</strong></span>
+                        <span>Time: <strong className="text-[var(--text-main)]">{sqlResultData?.time_ms ?? 0} ms</strong></span>
                       </div>
                     </div>
-                    <div className="text-[10px] text-[#94a3b8]">
-                      🛡️ 100% Read-Only Simulation: <strong className="text-emerald-400">Zero DB modification risk</strong> (Powered by SELECT).
+                    <div className="text-[10px] text-[var(--text-dim)] flex items-center gap-1.5">
+                      <Shield className="w-3 h-3 shrink-0" />
+                      <span>Read-Only Simulation: <strong className="text-[var(--text-main)]">Zero DB modification risk</strong>.</span>
                     </div>
                   </div>
 
                   {/* Error display */}
                   {sqlError && (
-                    <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs font-mono shrink-0">
-                      ⚠️ SQL Execution Error: {sqlError}
+                    <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-md text-rose-400 text-xs font-mono shrink-0 flex items-center gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>SQL Execution Error: {sqlError}</span>
                     </div>
                   )}
 
                   {/* Results Container */}
                   <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
                     {sqlLoading ? (
-                      <div className="flex-1 flex items-center justify-center text-xs font-mono text-[#94a3b8]">
-                        ⚡ Executing dry-run transaction...
+                      <div className="flex-1 flex items-center justify-center text-xs font-mono text-[var(--text-dim)]">
+                        Executing dry-run transaction...
                       </div>
                     ) : sqlResultData?.operation === 'SELECT' ? (
-                      <div className="flex-1 overflow-y-auto border border-white/10 rounded-xl">
+                      <div className="flex-1 overflow-y-auto border border-[var(--border)] rounded-md">
                         <table className="w-full text-left border-collapse text-[11px] font-mono">
                           <thead>
-                            <tr className="border-b border-white/10 bg-white/5 text-emerald-400 font-bold">
+                            <tr className="border-b border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-main)] font-bold">
                               {(sqlResultData.columns || []).map((col: string, idx: number) => (
                                 <th key={idx} className="p-2.5">{col}</th>
                               ))}
@@ -1143,7 +1138,7 @@ async function checkServiceHealth(port) {
                           </thead>
                           <tbody>
                             {(sqlResultData.select_rows || []).map((row: any, rIdx: number) => (
-                              <tr key={rIdx} className="border-b border-white/5 hover:bg-white/5 text-[#94a3b8]">
+                              <tr key={rIdx} className="border-b border-[var(--border)] hover:bg-[var(--bg-elevated)] text-[var(--text-dim)]">
                                 {(sqlResultData.columns || []).map((col: string, cIdx: number) => (
                                   <td key={cIdx} className="p-2.5">{row[col] !== undefined ? String(row[col]) : 'NULL'}</td>
                                 ))}
@@ -1154,21 +1149,22 @@ async function checkServiceHealth(port) {
                       </div>
                     ) : sqlResultData?.diff && sqlResultData.diff.length > 0 ? (
                       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                        <div className="text-xs font-bold text-emerald-400 mb-2 shrink-0 flex items-center gap-2">
-                          <span>✅ {sqlResultData.operation} Preview Diff ({sqlResultData.diff.length} target row(s) inspected):</span>
+                        <div className="text-xs font-bold text-[var(--text-main)] mb-2 shrink-0 flex items-center gap-2">
+                          <Check className="w-3.5 h-3.5 text-[var(--text-main)]" />
+                          <span>{sqlResultData.operation} Preview Diff — {sqlResultData.diff.length} row(s)</span>
                         </div>
                         <div className="flex-1 overflow-y-auto space-y-3">
                           {sqlResultData.diff.map((d: any, idx: number) => {
                             const allKeys = Array.from(new Set([...Object.keys(d.before || {}), ...Object.keys(d.after || {})]));
                             return (
-                              <div key={idx} className="border border-white/10 rounded-xl p-3 bg-black/40 font-mono text-[11px] space-y-2">
-                                <div className="font-bold text-[#94a3b8] border-b border-white/5 pb-1">Row #{idx + 1}</div>
+                              <div key={idx} className="border border-[var(--border)] rounded-md p-3 bg-[var(--bg-elevated)] font-mono text-[11px] space-y-2">
+                                <div className="font-bold text-[var(--text-dim)] border-b border-[var(--border)] pb-1">Row #{idx + 1}</div>
                                 <table className="w-full text-left border-collapse">
                                   <thead>
-                                    <tr className="border-b border-white/10 text-[#94a3b8] font-bold">
+                                    <tr className="border-b border-[var(--border)] text-[var(--text-dim)] font-bold">
                                       <th className="p-2 w-1/3">Column</th>
-                                      <th className="p-2 w-1/3 text-rose-400">BEFORE (Original)</th>
-                                      <th className="p-2 w-1/3 text-emerald-400">AFTER (New Preview)</th>
+                                      <th className="p-2 w-1/3 text-rose-400">BEFORE</th>
+                                      <th className="p-2 w-1/3 text-[var(--text-main)]">AFTER</th>
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -1181,8 +1177,8 @@ async function checkServiceHealth(port) {
                                       return (
                                         <tr
                                           key={kIdx}
-                                          className={`border-b border-white/5 hover:bg-white/5 ${
-                                            isChanged ? 'bg-amber-500/15 font-bold text-amber-300' : 'text-[#94a3b8]'
+                                          className={`border-b border-[var(--border)] hover:bg-[var(--bg-elevated)] ${
+                                            isChanged ? 'bg-amber-500/15 font-bold text-amber-300' : 'text-[var(--text-dim)]'
                                           }`}
                                         >
                                           <td className="p-2 font-bold">{k}</td>
@@ -1199,9 +1195,9 @@ async function checkServiceHealth(port) {
                         </div>
                       </div>
                     ) : (
-                      <div className="flex-1 flex flex-col items-center justify-center text-[#94a3b8] text-xs text-center p-6 space-y-2">
-                        <span className="text-3xl">🗄️</span>
-                        <div>Select a table or type a SQL query and click <strong>Preview Changes (Dry-Run)</strong>.<br />Executes safely via Go backend API.</div>
+                      <div className="flex-1 flex flex-col items-center justify-center text-[var(--text-dim)] text-xs text-center p-6 space-y-2">
+                        <Database className="w-7 h-7 text-[var(--text-muted)]" />
+                        <div>Select a table or type a SQL query and click <strong>Preview Changes</strong>.</div>
                       </div>
                     )}
                   </div>
@@ -1213,17 +1209,17 @@ async function checkServiceHealth(port) {
           {/* Tool 9: KV to JSON */}
           {activeTab === 'kv' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">KV Log Sequence to JSON Parser</h2>
+              <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider shrink-0">KV Log Sequence to JSON Parser</h2>
               <input
                 type="text"
                 value={kvInput}
                 onChange={e => setKvInput(e.target.value)}
-                className="w-full p-3.5 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-white shrink-0"
+                className="w-full p-3.5 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] shrink-0"
               />
-              <button type="button" onClick={convertKvToJson} className="px-6 py-1.5 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer shadow-md shrink-0 self-start">
+              <button type="button" onClick={convertKvToJson} className="px-4 py-1.5 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer shrink-0 self-start transition">
                 Parse to JSON
               </button>
-              <pre className="flex-1 p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-emerald-400 overflow-y-auto m-0">{kvOutput}</pre>
+              <pre className="flex-1 p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] overflow-y-auto m-0">{kvOutput}</pre>
             </div>
           )}
 
@@ -1232,27 +1228,27 @@ async function checkServiceHealth(port) {
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3">
-                  <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">Text Diff Compare</h2>
-                  <div className="flex items-center gap-1.5 text-[11px] bg-black/40 border border-white/10 px-2 py-0.5 rounded-full">
-                    <span className="text-emerald-400 font-mono font-semibold">+{diffStats.added}</span>
-                    <span className="text-[#94a3b8]">|</span>
+                  <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider shrink-0">Text Diff Compare</h2>
+                  <div className="flex items-center gap-1.5 text-[11px] bg-[var(--bg-elevated)] border border-[var(--border)] px-2 py-0.5 rounded-full">
+                    <span className="text-[var(--text-main)] font-mono font-semibold">+{diffStats.added}</span>
+                    <span className="text-[var(--text-dim)]">|</span>
                     <span className="text-rose-400 font-mono font-semibold">-{diffStats.removed}</span>
-                    <span className="text-[#94a3b8]">|</span>
-                    <span className="text-[#94a3b8] font-mono">{diffStats.unchanged} unchanged</span>
+                    <span className="text-[var(--text-dim)]">|</span>
+                    <span className="text-[var(--text-dim)] font-mono">{diffStats.unchanged} unchanged</span>
                   </div>
                 </div>
 
                 {/* Whitespace options & Actions */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <div className="flex items-center bg-black/40 border border-white/10 rounded-xl p-0.5 text-xs">
-                    <span className="px-2 text-[10px] font-bold text-[#94a3b8] uppercase">Khoảng trắng:</span>
+                  <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md p-0.5 text-xs">
+                    <span className="px-2 text-[10px] font-bold text-[var(--text-dim)] uppercase">Khoảng trắng:</span>
                     <button
                       type="button"
                       onClick={() => setIgnoreWhitespace('none')}
                       className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                         ignoreWhitespace === 'none'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold'
-                          : 'text-[#94a3b8] hover:text-white'
+                          ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)] font-semibold'
+                          : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                       }`}
                       title="Khớp chính xác (Standard diff)"
                     >
@@ -1263,8 +1259,8 @@ async function checkServiceHealth(port) {
                       onClick={() => setIgnoreWhitespace('trim')}
                       className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                         ignoreWhitespace === 'trim'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold'
-                          : 'text-[#94a3b8] hover:text-white'
+                          ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)] font-semibold'
+                          : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                       }`}
                       title="Bỏ qua khoảng trắng đầu và cuối dòng (Trim)"
                     >
@@ -1275,8 +1271,8 @@ async function checkServiceHealth(port) {
                       onClick={() => setIgnoreWhitespace('all')}
                       className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                         ignoreWhitespace === 'all'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold'
-                          : 'text-[#94a3b8] hover:text-white'
+                          ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)] font-semibold'
+                          : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
                       }`}
                       title="Bỏ qua tất cả khoảng trắng trong dòng (Ignore all whitespace)"
                     >
@@ -1291,10 +1287,10 @@ async function checkServiceHealth(port) {
                       setDiffLeft(diffRight);
                       setDiffRight(temp);
                     }}
-                    className="px-3 py-1.5 text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] rounded-md text-[var(--text-main)] transition-all flex items-center gap-1.5 cursor-pointer"
                     title="Đảo ngược Original và Modified"
                   >
-                    <RefreshCw className="w-3 h-3 text-emerald-400" />
+                    <RefreshCw className="w-3 h-3 text-[var(--text-main)]" />
                     Đảo vị trí
                   </button>
 
@@ -1304,7 +1300,7 @@ async function checkServiceHealth(port) {
                       setDiffLeft('');
                       setDiffRight('');
                     }}
-                    className="px-3 py-1.5 text-xs font-medium bg-white/5 hover:bg-rose-500/10 border border-white/10 hover:border-rose-500/30 rounded-xl text-[#94a3b8] hover:text-rose-400 transition-all cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium bg-[var(--bg-elevated)] hover:bg-rose-500/10 border border-[var(--border)] hover:border-rose-500/30 rounded-md text-[var(--text-dim)] hover:text-rose-400 transition-all cursor-pointer"
                     title="Xóa nội dung cả 2 bên"
                   >
                     Xóa tất cả
@@ -1315,33 +1311,33 @@ async function checkServiceHealth(port) {
               {/* Compact Input Textareas at Top */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 w-full shrink-0">
                 <div>
-                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1">ORIGINAL</label>
+                  <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1">ORIGINAL</label>
                   <textarea
                     value={diffLeft}
                     onChange={e => setDiffLeft(e.target.value)}
                     rows={4}
-                    className="w-full p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-white resize-none"
+                    className="w-full p-3 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] resize-none"
                     placeholder="Original text..."
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1">MODIFIED</label>
+                  <label className="text-[10px] font-bold text-[var(--text-dim)] uppercase block mb-1">MODIFIED</label>
                   <textarea
                     value={diffRight}
                     onChange={e => setDiffRight(e.target.value)}
                     rows={4}
-                    className="w-full p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-white resize-none"
+                    className="w-full p-3 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] resize-none"
                     placeholder="Modified text..."
                   />
                 </div>
               </div>
 
               {/* Calculated Line Diff takes ALL remaining Viewport Height */}
-              <div className="flex-1 bg-black/40 border border-white/10 rounded-2xl p-4 font-mono text-xs flex flex-col h-full min-h-0 overflow-hidden">
+              <div className="flex-1 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg p-4 font-mono text-xs flex flex-col h-full min-h-0 overflow-hidden">
                 <div className="flex justify-between items-center mb-2 shrink-0">
-                  <div className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">
+                  <div className="text-[10px] font-bold text-[var(--text-dim)] uppercase tracking-wider">
                     CALCULATED LINE DIFF {ignoreWhitespace !== 'none' && (
-                      <span className="text-emerald-400 font-normal">
+                      <span className="text-[var(--text-main)] font-normal">
                         ({ignoreWhitespace === 'trim' ? 'Ignoring Leading/Trailing Whitespace' : 'Ignoring All Whitespace'})
                       </span>
                     )}:
@@ -1362,12 +1358,12 @@ async function checkServiceHealth(port) {
                       <div
                         key={idx}
                         className={`flex items-start px-3 py-1 rounded text-xs leading-relaxed font-mono ${
-                          r.type === 'added' ? 'bg-emerald-500/20 text-emerald-400 border-l-2 border-emerald-500' :
+                          r.type === 'added' ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border-l-2 border-[var(--border-strong)]' :
                           r.type === 'removed' ? 'bg-rose-500/20 text-rose-400 border-l-2 border-rose-500' :
-                          'text-[#94a3b8] hover:bg-white/5'
+                          'text-[var(--text-dim)] hover:bg-[var(--bg-elevated)]'
                         }`}
                       >
-                        <div className="w-16 shrink-0 flex items-center justify-between pr-3 select-none text-[10px] font-mono text-[#64748b] border-r border-white/5 mr-3">
+                        <div className="w-16 shrink-0 flex items-center justify-between pr-3 select-none text-[10px] font-mono text-[#64748b] border-r border-[var(--border)] mr-3">
                           <span className="w-7 text-right">{r.leftNum ?? ''}</span>
                           <span className="w-7 text-right">{r.rightNum ?? ''}</span>
                         </div>
@@ -1385,37 +1381,37 @@ async function checkServiceHealth(port) {
           {/* Tool 11: Time Converter */}
           {activeTab === 'time' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">Epoch Timestamp & Time Converter</h2>
+              <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider shrink-0">Epoch Timestamp & Time Converter</h2>
               <div className="flex gap-3 shrink-0">
                 <input
                   type="text"
                   value={epochInput}
                   onChange={e => setEpochInput(e.target.value)}
-                  className="flex-1 p-3 text-xs bg-black/40 border border-white/10 rounded-xl text-white font-mono"
+                  className="flex-1 p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono"
                 />
-                <button type="button" onClick={() => setEpochInput(Math.floor(Date.now() / 1000).toString())} className="px-4 text-xs font-bold bg-white/10 text-white rounded-full cursor-pointer">
+                <button type="button" onClick={() => setEpochInput(Math.floor(Date.now() / 1000).toString())} className="px-3.5 text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-[var(--text-main)] rounded-md cursor-pointer transition">
                   Set Now
                 </button>
-                <button type="button" onClick={convertTime} className="px-6 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer shadow-md">
+                <button type="button" onClick={convertTime} className="px-4 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer transition">
                   Convert Timestamp
                 </button>
               </div>
-              <pre className="flex-1 p-4 text-xs font-mono bg-black/40 border border-white/10 rounded-2xl text-[#38bdf8] leading-relaxed overflow-y-auto m-0">{convertedTime || 'Converted output...'}</pre>
+              <pre className="flex-1 p-4 text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg text-[var(--text-main)] leading-relaxed overflow-y-auto m-0">{convertedTime || 'Converted output...'}</pre>
             </div>
           )}
 
           {/* Tool 12: QR Code */}
           {activeTab === 'qr' && (
-            <div className="flex-1 flex flex-col space-y-4 text-center p-8 bg-black/40 rounded-3xl border border-white/10 max-w-xl mx-auto my-6 overflow-y-auto">
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider mb-2 shrink-0">QR Code Generator</h2>
+            <div className="flex-1 flex flex-col space-y-4 text-center p-8 bg-[var(--bg-elevated)] rounded-lg border border-[var(--border)] max-w-xl mx-auto my-6 overflow-y-auto">
+              <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider mb-2 shrink-0">QR Code Generator</h2>
               <input
                 type="text"
                 value={qrText}
                 onChange={e => setQrText(e.target.value)}
-                className="w-full p-3.5 text-xs bg-black/50 border border-white/10 rounded-xl text-white mb-4 text-center shrink-0"
+                className="w-full p-3.5 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] mb-4 text-center shrink-0"
               />
               <div className="flex justify-center">
-                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrText)}`} alt="QR Code" className="p-3 bg-white rounded-2xl shadow-2xl" />
+                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrText)}`} alt="QR Code" className="p-3 bg-white rounded-lg " />
               </div>
             </div>
           )}
@@ -1423,20 +1419,20 @@ async function checkServiceHealth(port) {
           {/* Tool 13: WebSocket Client */}
           {activeTab === 'ws' && (
             <div className="flex-1 flex flex-col space-y-4 w-full h-full min-h-0 overflow-hidden">
-              <h2 className="text-xs font-bold text-white uppercase tracking-wider shrink-0">WebSocket Real-time Client Tester</h2>
+              <h2 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider shrink-0">WebSocket Real-time Client Tester</h2>
               <div className="flex gap-3 shrink-0">
                 <input
                   type="text"
                   value={wsUrl}
                   onChange={e => setWsUrl(e.target.value)}
-                  className="flex-1 p-3 text-xs bg-black/40 border border-white/10 rounded-xl text-white font-mono"
+                  className="flex-1 p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono"
                   placeholder="ws://localhost:8080/ws"
                 />
                 <button
                   type="button"
                   onClick={toggleWs}
-                  className={`px-6 text-xs font-bold rounded-full cursor-pointer shadow-md transition-all ${
-                    wsConnected ? 'bg-rose-500 hover:bg-rose-600 text-white' : 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                  className={`px-4 text-xs font-semibold rounded-md cursor-pointer transition ${
+                    wsConnected ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)]'
                   }`}
                 >
                   {wsConnected ? 'Disconnect' : 'Connect'}
@@ -1449,24 +1445,24 @@ async function checkServiceHealth(port) {
                     type="text"
                     value={wsSendMsg}
                     onChange={e => setWsSendMsg(e.target.value)}
-                    className="flex-1 p-3 text-xs bg-black/40 border border-white/10 rounded-xl text-white font-mono"
+                    className="flex-1 p-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-mono"
                   />
-                  <button type="button" onClick={sendWsMsg} className="px-6 text-xs font-bold bg-teal-500 text-white rounded-full cursor-pointer flex items-center gap-1.5">
+                  <button type="button" onClick={sendWsMsg} className="px-4 text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-md cursor-pointer flex items-center gap-1.5 transition">
                     <Send className="w-3.5 h-3.5" /> Send Frame
                   </button>
                 </div>
               )}
 
-              <div className="flex-1 p-4 bg-black/40 border border-white/10 rounded-2xl font-mono text-xs overflow-y-auto space-y-1.5 m-0">
-                <div className="text-[10px] font-bold text-[#94a3b8] uppercase mb-2">Live Socket Frames Stream:</div>
+              <div className="flex-1 p-4 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-lg font-mono text-xs overflow-y-auto space-y-1.5 m-0">
+                <div className="text-[10px] font-bold text-[var(--text-dim)] uppercase mb-2">Live Socket Frames Stream:</div>
                 {wsLogs.map((log, idx) => (
                   <div
                     key={idx}
                     className={`px-3 py-1 rounded text-[11px] ${
-                      log.startsWith('[Sent]') ? 'text-teal-400 bg-teal-500/10' :
-                      log.startsWith('[Received]') ? 'text-emerald-400 bg-emerald-500/10' :
+                      log.startsWith('[Sent]') ? 'text-[var(--text-dim)] bg-[var(--bg-elevated)]' :
+                      log.startsWith('[Received]') ? 'text-[var(--text-main)] bg-[var(--bg-elevated)]' :
                       log.startsWith('[Error]') ? 'text-rose-400 bg-rose-500/10' :
-                      'text-[#94a3b8] bg-white/5'
+                      'text-[var(--text-dim)] bg-[var(--bg-elevated)]'
                     }`}
                   >
                     {log}
@@ -1478,6 +1474,9 @@ async function checkServiceHealth(port) {
 
           {/* Tool 14: Android Wireless Debugging & Scrcpy */}
           {activeTab === 'android' && <AndroidTool />}
+
+          {/* Tool 15: ENV Formatter & Validator */}
+          {activeTab === 'env' && <EnvFormatterTool />}
         </main>
       </div>
     </div>

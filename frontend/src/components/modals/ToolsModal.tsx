@@ -179,22 +179,22 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#030508]/85 backdrop-blur-xl flex items-center justify-center p-4">
-      <div className="relative w-[95vw] max-w-6xl h-[90vh] max-h-[90vh] bg-[#07090e]/90 border border-white/10 rounded-[1.75rem] shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.15)] flex flex-col overflow-hidden text-[#f1f5f9]">
+    <div className="fixed inset-0 z-[100] bg-[var(--bg-body)]  flex items-center justify-center p-4">
+      <div className="relative w-[95vw] max-w-6xl h-[90vh] max-h-[90vh] bg-[#07090e]/90 border border-[var(--border)] rounded-[1.75rem] shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.15)] flex flex-col overflow-hidden text-[#f1f5f9]">
         {/* Header */}
-        <div className="px-6 py-3 border-b border-white/10 flex justify-between items-center bg-black/40 backdrop-blur-md">
+        <div className="px-6 py-3 border-b border-[var(--border)] flex justify-between items-center bg-black/40 ">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-              <Wrench className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center">
+              <Wrench className="w-3.5 h-3.5 text-[var(--text-main)]" />
             </div>
-            <h2 className="text-sm font-bold text-white tracking-wide">
-              🛠️ Developer Tools Suite
+            <h2 className="text-sm font-bold text-[var(--text-main)] tracking-wide">
+              <Wrench className="w-4 h-4 text-[var(--text-dim)]" /> Developer Tools Suite
             </h2>
           </div>
 
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 text-[#94a3b8] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+            className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[#94a3b8] hover:text-[var(--text-main)] flex items-center justify-center transition-all cursor-pointer"
             title="Close Modal"
           >
             ✕
@@ -204,7 +204,7 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
         {/* Sidebar Nav + Content Layout */}
         <div className="flex-1 flex overflow-hidden">
           {/* Tool Navigation Sidebar */}
-          <div className="w-56 border-r border-white/10 bg-black/30 p-3 space-y-1.5 overflow-y-auto">
+          <div className="w-56 border-r border-[var(--border)] bg-black/30 p-3 space-y-1.5 overflow-y-auto">
             {[
               { id: 'json', label: 'JSON Formatter', icon: Code },
               { id: 'bcrypt', label: 'Bcrypt Generator', icon: Shield },
@@ -222,10 +222,10 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
                   key={t.id}
                   type="button"
                   onClick={() => setActiveTab(t.id)}
-                  className={`w-full text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2.5 transition-all text-left cursor-pointer ${
+                  className={`w-full text-xs font-semibold px-3 py-2 rounded-md flex items-center gap-2.5 transition-all text-left cursor-pointer ${
                     activeTab === t.id
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-[0_2px_10px_rgba(16,185,129,0.35)] font-bold'
-                      : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] shadow-[0_2px_10px_rgba(16,185,129,0.35)] font-bold'
+                      : 'text-[#94a3b8] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" /> {t.label}
@@ -235,27 +235,27 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Main Tool Content Area */}
-          <div className="flex-1 p-6 overflow-y-auto bg-[#05070c]">
+          <div className="flex-1 p-6 overflow-y-auto bg-[var(--bg-body)]">
             {activeTab === 'json' && (
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">JSON Formatter & Beautifier</h3>
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">JSON Formatter & Beautifier</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <textarea
                     value={jsonInput}
                     onChange={e => setJsonInput(e.target.value)}
                     rows={12}
-                    className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-emerald-500"
+                    className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)]"
                     placeholder="Paste raw JSON string..."
                   />
-                  <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-[#38bdf8] overflow-auto">
+                  <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[#38bdf8] overflow-auto">
                     {jsonOutput || 'Formatted output will appear here...'}
                   </pre>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => formatJson(true)} className="px-4 py-1.5 text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white rounded-full cursor-pointer shadow-md transition-all">
+                  <button type="button" onClick={() => formatJson(true)} className="px-4 py-1.5 text-xs font-bold bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] rounded-full cursor-pointer shadow-md transition-all">
                     Beautify
                   </button>
-                  <button type="button" onClick={() => formatJson(false)} className="px-4 py-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 text-white rounded-full cursor-pointer transition-all">
+                  <button type="button" onClick={() => formatJson(false)} className="px-4 py-1.5 text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] rounded-full cursor-pointer transition-all">
                     Minify
                   </button>
                 </div>
@@ -264,8 +264,8 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
 
             {activeTab === 'bcrypt' && (
               <div className="space-y-6">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">Bcrypt Password Hashing & Verification</h3>
-                <div className="p-4 rounded-xl border border-white/10 bg-black/30 space-y-3">
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">Bcrypt Password Hashing & Verification</h3>
+                <div className="p-4 rounded-md border border-[var(--border)] bg-black/30 space-y-3">
                   <label className="text-[10px] font-bold text-[#94a3b8] uppercase block">Generate Hash</label>
                   <div className="flex gap-2">
                     <input
@@ -273,60 +273,60 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
                       value={bcryptPass}
                       onChange={e => setBcryptPass(e.target.value)}
                       placeholder="Enter raw password"
-                      className="flex-1 p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-white"
+                      className="flex-1 p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)]"
                     />
-                    <button type="button" onClick={handleBcryptHash} className="px-4 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer">
+                    <button type="button" onClick={handleBcryptHash} className="px-4 text-xs font-bold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-full cursor-pointer">
                       Generate Hash
                     </button>
                   </div>
-                  {bcryptHash && <pre className="p-2 text-xs font-mono text-emerald-400 bg-black/50 rounded-lg">{bcryptHash}</pre>}
+                  {bcryptHash && <pre className="p-2 text-xs font-mono text-[var(--text-main)] bg-[var(--bg-elevated)] rounded-lg">{bcryptHash}</pre>}
                 </div>
 
-                <div className="p-4 rounded-xl border border-white/10 bg-black/30 space-y-3">
+                <div className="p-4 rounded-md border border-[var(--border)] bg-black/30 space-y-3">
                   <label className="text-[10px] font-bold text-[#94a3b8] uppercase block">Verify Hash</label>
                   <input
                     type="text"
                     value={bcryptVerifyPass}
                     onChange={e => setBcryptVerifyPass(e.target.value)}
                     placeholder="Raw password"
-                    className="w-full p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-white mb-2"
+                    className="w-full p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] mb-2"
                   />
                   <input
                     type="text"
                     value={bcryptVerifyHash}
                     onChange={e => setBcryptVerifyHash(e.target.value)}
                     placeholder="Bcrypt Hash ($2a$...)"
-                    className="w-full p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-white mb-2"
+                    className="w-full p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] mb-2"
                   />
                   <button type="button" onClick={handleBcryptVerify} className="px-4 py-1.5 text-xs font-bold bg-amber-500 text-black rounded-full cursor-pointer">
                     Verify Match
                   </button>
-                  {bcryptVerifyResult && <div className="text-xs font-bold text-white mt-2">{bcryptVerifyResult}</div>}
+                  {bcryptVerifyResult && <div className="text-xs font-bold text-[var(--text-main)] mt-2">{bcryptVerifyResult}</div>}
                 </div>
               </div>
             )}
 
             {activeTab === 'jwt' && (
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">JWT Decoder & Inspector</h3>
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">JWT Decoder & Inspector</h3>
                 <textarea
                   value={jwtToken}
                   onChange={e => setJwtToken(e.target.value)}
                   placeholder="Paste JWT token (ey...)"
                   rows={3}
-                  className="w-full p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)]"
                 />
-                <button type="button" onClick={decodeJwt} className="px-4 py-1.5 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer">
+                <button type="button" onClick={decodeJwt} className="px-4 py-1.5 text-xs font-bold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-full cursor-pointer">
                   Decode Token
                 </button>
                 <div className="grid grid-cols-2 gap-4 pt-2">
                   <div>
                     <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1">Header</label>
-                    <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-[#38bdf8] overflow-auto h-44">{jwtHeader}</pre>
+                    <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[#38bdf8] overflow-auto h-44">{jwtHeader}</pre>
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-[#94a3b8] uppercase block mb-1">Payload</label>
-                    <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-emerald-400 overflow-auto h-44">{jwtPayload}</pre>
+                    <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] overflow-auto h-44">{jwtPayload}</pre>
                   </div>
                 </div>
               </div>
@@ -334,9 +334,9 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
 
             {activeTab === 'curl' && (
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">cURL Request Runner</h3>
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">cURL Request Runner</h3>
                 <div className="flex gap-2">
-                  <select value={curlMethod} onChange={e => setCurlMethod(e.target.value)} className="p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-emerald-400 font-bold">
+                  <select value={curlMethod} onChange={e => setCurlMethod(e.target.value)} className="p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] font-bold">
                     <option value="GET">GET</option>
                     <option value="POST">POST</option>
                     <option value="PUT">PUT</option>
@@ -347,32 +347,32 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
                     value={curlUrl}
                     onChange={e => setCurlUrl(e.target.value)}
                     placeholder="https://api.example.com"
-                    className="flex-1 p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-white"
+                    className="flex-1 p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)]"
                   />
-                  <button type="button" onClick={handleCurlRun} className="px-4 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer">
+                  <button type="button" onClick={handleCurlRun} className="px-4 text-xs font-bold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-full cursor-pointer">
                     Execute
                   </button>
                 </div>
-                <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-[#38bdf8] overflow-auto h-64">{curlResult}</pre>
+                <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[#38bdf8] overflow-auto h-64">{curlResult}</pre>
               </div>
             )}
 
             {activeTab === 'dns' && (
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">DNS & Whois Lookup</h3>
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">DNS & Whois Lookup</h3>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={dnsDomain}
                     onChange={e => setDnsDomain(e.target.value)}
                     placeholder="Domain name (e.g. google.com)"
-                    className="flex-1 p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-white"
+                    className="flex-1 p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)]"
                   />
-                  <button type="button" onClick={handleDnsLookup} className="px-4 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer">
+                  <button type="button" onClick={handleDnsLookup} className="px-4 text-xs font-bold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-full cursor-pointer">
                     Lookup DNS
                   </button>
                 </div>
-                <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-emerald-400 overflow-auto h-64">
+                <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] overflow-auto h-64">
                   {dnsResult ? JSON.stringify(dnsResult, null, 2) : 'Results will appear here...'}
                 </pre>
               </div>
@@ -380,20 +380,20 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
 
             {activeTab === 'sql' && (
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">SQL Simulation Engine (100% Read-Only)</h3>
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">SQL Simulation Engine (100% Read-Only)</h3>
                 <textarea
                   value={sqlQuery}
                   onChange={e => setSqlQuery(e.target.value)}
                   rows={3}
-                  className="w-full p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)]"
                 />
                 <div className="flex justify-between items-center">
-                  <button type="button" onClick={handleSqlPreview} className="px-4 py-1.5 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer">
+                  <button type="button" onClick={handleSqlPreview} className="px-4 py-1.5 text-xs font-bold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-full cursor-pointer">
                     Simulate Query
                   </button>
                   <span className="text-xs text-[#94a3b8]">Tables: {sqlTables.join(', ')}</span>
                 </div>
-                <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-[#38bdf8] overflow-auto h-52">
+                <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[#38bdf8] overflow-auto h-52">
                   {sqlResult ? JSON.stringify(sqlResult, null, 2) : 'Simulation diff output will appear here...'}
                 </pre>
               </div>
@@ -401,50 +401,50 @@ export const ToolsModal: React.FC<ToolsModalProps> = ({ isOpen, onClose }) => {
 
             {activeTab === 'kv' && (
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">KV Log Sequence to JSON</h3>
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">KV Log Sequence to JSON</h3>
                 <input
                   type="text"
                   value={kvInput}
                   onChange={e => setKvInput(e.target.value)}
-                  className="w-full p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-white"
+                  className="w-full p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)]"
                 />
-                <button type="button" onClick={convertKvToJson} className="px-4 py-1.5 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer">
+                <button type="button" onClick={convertKvToJson} className="px-4 py-1.5 text-xs font-bold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-full cursor-pointer">
                   Parse to JSON
                 </button>
-                <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-emerald-400 overflow-auto h-52">{kvOutput}</pre>
+                <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] overflow-auto h-52">{kvOutput}</pre>
               </div>
             )}
 
             {activeTab === 'time' && (
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">Epoch & Time Converter</h3>
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">Epoch & Time Converter</h3>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={epochInput}
                     onChange={e => setEpochInput(e.target.value)}
                     placeholder="Epoch timestamp (seconds/ms)"
-                    className="flex-1 p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-white"
+                    className="flex-1 p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)]"
                   />
-                  <button type="button" onClick={convertTime} className="px-4 text-xs font-bold bg-emerald-500 text-white rounded-full cursor-pointer">
+                  <button type="button" onClick={convertTime} className="px-4 text-xs font-bold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-full cursor-pointer">
                     Convert
                   </button>
                 </div>
-                <pre className="p-3 text-xs font-mono bg-black/40 border border-white/10 rounded-xl text-[#38bdf8]">{convertedTime || 'Result...'}</pre>
+                <pre className="p-3 text-xs font-mono bg-black/40 border border-[var(--border)] rounded-md text-[#38bdf8]">{convertedTime || 'Result...'}</pre>
               </div>
             )}
 
             {activeTab === 'qr' && (
-              <div className="space-y-4 text-center p-6 bg-black/30 rounded-2xl border border-white/10">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-2">QR Code Generator</h3>
+              <div className="space-y-4 text-center p-6 bg-black/30 rounded-lg border border-[var(--border)]">
+                <h3 className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider mb-2">QR Code Generator</h3>
                 <input
                   type="text"
                   value={qrText}
                   onChange={e => setQrText(e.target.value)}
-                  className="w-full max-w-md p-2 text-xs bg-black/40 border border-white/10 rounded-xl text-white mb-4 text-center"
+                  className="w-full max-w-md p-2 text-xs bg-black/40 border border-[var(--border)] rounded-md text-[var(--text-main)] mb-4 text-center"
                 />
                 <div className="flex justify-center">
-                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrText)}`} alt="QR Code" className="p-2 bg-white rounded-2xl shadow-xl" />
+                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrText)}`} alt="QR Code" className="p-2 bg-white rounded-lg " />
                 </div>
               </div>
             )}

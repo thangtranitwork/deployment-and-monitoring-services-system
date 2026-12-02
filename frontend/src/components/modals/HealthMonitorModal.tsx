@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, ExternalLink, Activity } from 'lucide-react';
+import { RefreshCw, ExternalLink, Activity, X, FileText } from 'lucide-react';
 import { CyberLoader } from '../CyberLoader';
 
 interface HealthMonitorModalProps {
   isOpen: boolean;
   onClose: () => void;
+  devAgentUrl?: string;
+  stgAgentUrl?: string;
+  prodAgentUrl?: string;
 }
 
 interface ServiceMetric {
@@ -20,7 +23,13 @@ interface ServiceMetric {
   binary_mtime?: number;
 }
 
-export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({ isOpen, onClose }) => {
+export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
+  isOpen,
+  onClose,
+  devAgentUrl,
+  stgAgentUrl,
+  prodAgentUrl
+}) => {
   const [env, setEnv] = useState<string>('Development');
   const [metrics, setMetrics] = useState<ServiceMetric[]>([]);
   const [sortCol, setSortCol] = useState<keyof ServiceMetric>('service');
@@ -118,64 +127,80 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({ isOpen, 
 
   const handleOpenLogs = (statsPort?: string) => {
     if (!statsPort || statsPort === 'N/A') return;
-    const hostname = window.location.hostname || 'localhost';
+    const agentUrl =
+      env === 'Development'
+        ? devAgentUrl
+        : env === 'Staging'
+        ? stgAgentUrl
+        : prodAgentUrl;
+
+    let hostname = window.location.hostname || 'localhost';
+    if (agentUrl) {
+      try {
+        hostname = new URL(agentUrl).hostname;
+      } catch {
+        // keep default hostname if agentUrl is malformed
+      }
+    }
     window.open(`http://${hostname}:${statsPort}`, '_blank');
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#030508]/85 backdrop-blur-xl flex items-center justify-center p-4">
-      <div className="relative w-[95vw] max-w-6xl h-[92vh] max-h-[92vh] bg-[#07090e]/90 border border-white/10 rounded-[1.75rem] shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.15)] flex flex-col overflow-hidden text-[#f1f5f9]">
+    <div className="fixed inset-0 z-[100] bg-black/80  flex items-center justify-center p-4">
+      <div className="relative w-[95vw] max-w-6xl h-[92vh] max-h-[92vh] bg-[var(--bg-card)] border border-[var(--border)] rounded-lg shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.15)] flex flex-col overflow-hidden text-[var(--text-main)]">
         {/* Header */}
-        <div className="px-6 py-3 border-b border-white/10 flex justify-between items-center bg-black/40 backdrop-blur-md">
+        <div className="px-6 py-3.5 border-b border-[var(--border)] flex justify-between items-center bg-[var(--bg-card)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-              <Activity className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)] flex items-center justify-center">
+              <Activity className="w-3.5 h-3.5 text-[var(--text-main)]" />
             </div>
-            <h2 className="text-sm font-bold text-white tracking-wide">
-              🖥️ Real-time Server Health & Service Metrics Agent
+            <h2 className="text-sm font-semibold text-[var(--text-main)]">
+              Server Health & Metrics
             </h2>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 text-[#94a3b8] hover:text-white flex items-center justify-center transition-all cursor-pointer"
-            title="Close Modal"
+            className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] transition cursor-pointer"
+            title="Close"
+            aria-label="Close"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Top Summary Widgets Row */}
-        <div className="p-4 px-6 border-b border-white/10 bg-black/20 grid grid-cols-4 gap-4">
-          <div className="p-3 bg-white/[0.03] rounded-2xl border border-white/10">
-            <div className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Target Environment</div>
-            <div className="text-sm font-bold text-emerald-400 mt-1">{env}</div>
+        <div className="p-4 px-6 border-b border-[var(--border)] bg-[var(--bg-elevated)] grid grid-cols-4 gap-4">
+          <div className="p-3 bg-[var(--bg-card)] rounded-lg border border-[var(--border)]">
+            <div className="text-[10px] font-semibold text-[var(--text-dim)] uppercase tracking-wider">Environment</div>
+            <div className="text-sm font-semibold text-[var(--text-main)] mt-1">{env}</div>
           </div>
-          <div className="p-3 bg-white/[0.03] rounded-2xl border border-white/10">
-            <div className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Running Services</div>
-            <div className="text-sm font-bold text-white mt-1 font-mono">{runningCount} / {totalCount}</div>
+          <div className="p-3 bg-[var(--bg-card)] rounded-lg border border-[var(--border)]">
+            <div className="text-[10px] font-semibold text-[var(--text-dim)] uppercase tracking-wider">Running</div>
+            <div className="text-sm font-semibold text-[var(--text-main)] mt-1 font-mono">{runningCount} / {totalCount}</div>
           </div>
-          <div className="p-3 bg-white/[0.03] rounded-2xl border border-white/10">
-            <div className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Avg CPU Usage</div>
-            <div className="text-sm font-bold text-emerald-400 mt-1 font-mono">{avgCpu}%</div>
+          <div className="p-3 bg-[var(--bg-card)] rounded-lg border border-[var(--border)]">
+            <div className="text-[10px] font-semibold text-[var(--text-dim)] uppercase tracking-wider">Avg CPU</div>
+            <div className="text-sm font-semibold text-[var(--text-main)] mt-1 font-mono">{avgCpu}%</div>
           </div>
-          <div className="p-3 bg-white/[0.03] rounded-2xl border border-white/10">
-            <div className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Total Memory</div>
-            <div className="text-sm font-bold text-amber-400 mt-1 font-mono">{memFormatted}</div>
+          <div className="p-3 bg-[var(--bg-card)] rounded-lg border border-[var(--border)]">
+            <div className="text-[10px] font-semibold text-[var(--text-dim)] uppercase tracking-wider">Memory</div>
+            <div className="text-sm font-semibold text-amber-400 mt-1 font-mono">{memFormatted}</div>
           </div>
         </div>
 
         {/* Toolbar */}
-        <div className="px-6 py-3 border-b border-white/10 bg-black/40 flex justify-between items-center">
+        <div className="px-6 py-3 border-b border-[var(--border)] bg-[var(--bg-elevated)] flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-[#94a3b8] uppercase mr-2">Switch Env:</span>
+            <span className="text-xs font-medium text-[var(--text-dim)] mr-1">Environment:</span>
             {['Development', 'Staging', 'Production'].map(target => (
               <button
                 key={target}
                 type="button"
                 onClick={() => setEnv(target)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-                  env === target ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md' : 'bg-white/5 text-[#94a3b8] hover:text-white'
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                  env === target ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]' : 'bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
                 }`}
               >
                 {target}
@@ -183,22 +208,22 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({ isOpen, 
             ))}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-[#94a3b8]">
-            <span>Last Updated: <strong className="text-white font-mono">{lastUpdated || 'Connecting...'}</strong></span>
-            <button type="button" onClick={fetchMetrics} className="p-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white cursor-pointer transition-all">
+          <div className="flex items-center gap-3 text-xs text-[var(--text-dim)]">
+            <span>Updated: <strong className="text-[var(--text-main)] font-mono">{lastUpdated || 'Connecting...'}</strong></span>
+            <button type="button" onClick={fetchMetrics} className="p-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] cursor-pointer transition" title="Refresh">
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
         {/* Metrics Table */}
-        <div className="flex-1 overflow-y-auto p-6 bg-[#05070c]">
-          <div className="border border-white/10 rounded-2xl overflow-hidden bg-black/40">
+        <div className="flex-1 overflow-y-auto p-6 bg-[var(--bg-body)]">
+          <div className="border border-[var(--border)] rounded-lg overflow-hidden bg-[var(--bg-card)]">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-white/10 bg-white/5 text-[#94a3b8] font-bold">
+                <tr className="border-b border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-dim)] font-semibold">
                   <th className="p-3 cursor-pointer" onClick={() => handleSort('status')}>Status</th>
-                  <th className="p-3 cursor-pointer" onClick={() => handleSort('service')}>Service Name</th>
+                  <th className="p-3 cursor-pointer" onClick={() => handleSort('service')}>Service</th>
                   <th className="p-3 cursor-pointer" onClick={() => handleSort('pid')}>PID</th>
                   <th className="p-3 cursor-pointer" onClick={() => handleSort('cpu')}>CPU %</th>
                   <th className="p-3 cursor-pointer" onClick={() => handleSort('memory')}>Memory</th>
@@ -211,33 +236,35 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({ isOpen, 
                 {sortedMetrics.map((m) => {
                   const hasStats = m.stats_port && m.stats_port !== 'N/A';
                   return (
-                    <tr key={m.service} className="border-b border-white/5 hover:bg-white/5 font-mono">
+                    <tr key={m.service} className="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-elevated)]/60 font-mono">
                       <td className="p-3">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          m.status === 'RUNNING' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          m.status === 'RUNNING' ? 'bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border-strong)]' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
                         }`}>
                           {m.status || 'STOPPED'}
                         </span>
                       </td>
-                      <td className="p-3 font-bold text-white font-sans">{m.service}</td>
-                      <td className="p-3 text-[#38bdf8]">{m.pid || 'N/A'}</td>
-                      <td className="p-3 text-emerald-400 font-bold">{m.cpu || '0%'}</td>
+                      <td className="p-3 font-semibold text-[var(--text-main)] font-sans">{m.service}</td>
+                      <td className="p-3 text-[var(--text-main)]">{m.pid || 'N/A'}</td>
+                      <td className={`p-3 font-semibold ${m.status === 'RUNNING' ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>{m.cpu || '0%'}</td>
                       <td className="p-3 text-amber-400">{m.memory || '0 MB'}</td>
-                      <td className="p-3 text-[#94a3b8]">{m.uptime || 'N/A'}</td>
-                      <td className="p-3 text-white">
+                      <td className="p-3 text-[var(--text-dim)]">{m.uptime || 'N/A'}</td>
+                      <td className="p-3 text-[var(--text-main)]">
                         {m.ports && m.ports.length > 0 ? m.ports.join(', ') : 'N/A'}
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-right font-sans">
                         {hasStats ? (
                           <button
                             type="button"
                             onClick={() => handleOpenLogs(m.stats_port)}
-                            className="px-3 py-1 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30 transition-all cursor-pointer inline-flex items-center gap-1"
+                            className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition cursor-pointer inline-flex items-center gap-1.5"
                           >
-                            📄 Logs <ExternalLink className="w-3 h-3" />
+                            <FileText className="w-3 h-3 text-[var(--text-dim)]" />
+                            <span>Logs</span>
+                            <ExternalLink className="w-3 h-3 text-[var(--text-dim)]" />
                           </button>
                         ) : (
-                          <span className="text-[10px] text-[#94a3b8]">No Stats Port</span>
+                          <span className="text-[11px] text-[var(--text-muted)]">—</span>
                         )}
                       </td>
                     </tr>
@@ -245,8 +272,8 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({ isOpen, 
                 })}
                 {sortedMetrics.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-xs text-[#94a3b8]">
-                      <CyberLoader size="md" title={`SCANNING REMOTE [${env}] HEALTH AGENT...`} subtitle="Connecting to agent SSE metrics stream" />
+                    <td colSpan={8} className="p-8 text-center text-xs text-[var(--text-dim)]">
+                      <CyberLoader size="md" title={`Loading ${env} metrics...`} subtitle="Connecting to agent metrics stream" />
                     </td>
                   </tr>
                 )}
@@ -256,8 +283,8 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({ isOpen, 
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-white/10 flex justify-end bg-black/40">
-          <button onClick={onClose} className="px-5 py-1.5 text-xs font-semibold rounded-full border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white cursor-pointer transition-all">
+        <div className="px-6 py-3 border-t border-[var(--border)] flex justify-end bg-[var(--bg-elevated)]">
+          <button onClick={onClose} className="px-5 py-1.5 text-xs font-semibold rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition-all">
             Close
           </button>
         </div>

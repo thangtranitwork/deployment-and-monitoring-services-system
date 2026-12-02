@@ -1,4 +1,18 @@
 import React from 'react';
+import {
+  Wrench,
+  Activity,
+  Zap,
+  GitCompare,
+  GitBranch,
+  Shield,
+  Keyboard,
+  Sun,
+  Moon,
+  Settings,
+  RefreshCw,
+  Terminal
+} from 'lucide-react';
 
 interface HeaderBarProps {
   isLightMode: boolean;
@@ -33,122 +47,95 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const isConnecting = vpnState === 'connecting';
   const isError = vpnState === 'error';
 
+  const btnClass =
+    'p-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer';
+  const iconBtnClass = btnClass;
+
   return (
-    <header className="relative z-50 px-6 py-4 flex justify-between items-center border-b border-[#232a3f]/75 bg-[#111520]/75 backdrop-blur-md shrink-0 pointer-events-auto">
-      <div className="flex items-center gap-2.5 font-bold text-xl text-[#f1f5f9]">
-        <img src="/app-logo.png" alt="IDS Logo" className="w-8 h-8 shrink-0 object-contain hover:scale-110 transition-transform filter drop-shadow(0 0 6px rgba(56,189,248,0.5))" />
-        <span>
-          <span className="text-[#10b981]">Internal</span> Deploy System
+    <header className="relative z-50 h-12 px-4 flex justify-between items-center border-b border-[var(--border)] bg-[var(--header-bg)] shrink-0 pointer-events-auto">
+      <div className="flex items-center gap-2.5">
+        <div className="w-6 h-6 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-main)]">
+          <Terminal className="w-3.5 h-3.5" />
+        </div>
+        <span className="text-sm font-semibold tracking-tight text-[var(--text-main)]">
+          Internal Deploy System
         </span>
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 tracking-wide font-mono">
-          v2.4.0
+        <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-dim)] border border-[var(--border)]">
+          v2.5.0
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onOpenTools}
-          title="Open Developer Tools Suite"
-          className="px-4 py-2 text-xs font-semibold rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          🛠️ Tools
+      <div className="flex items-center gap-1.5">
+        <button type="button" onClick={onOpenTools} title="Developer Tools Suite" aria-label="Tools" className={btnClass}>
+          <Wrench className="w-3.5 h-3.5" />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenHealth}
-          title="View Remote Server Health Metrics"
-          className="px-4 py-2 text-xs font-semibold rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          🖥️ Health Monitor
+        <button type="button" onClick={onOpenHealth} title="Server Health Monitor" aria-label="Health" className={btnClass}>
+          <Activity className="w-3.5 h-3.5" />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenMultiDeploy}
-          title="Deploy Multiple Services Concurrently"
-          className="px-4 py-2 text-xs font-semibold rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          ⚡ Multi Deploy
+        <button type="button" onClick={onOpenMultiDeploy} title="Multi-Service Deploy (Alt+Shift+M)" aria-label="Multi Deploy" className={btnClass}>
+          <Zap className="w-3.5 h-3.5" />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenCompare}
-          title="Compare Branch Difference Across Services"
-          className="px-4 py-2 text-xs font-semibold rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          🔍 Compare Source
+        <button type="button" onClick={onOpenCompare} title="Compare Branch Differences" aria-label="Compare" className={btnClass}>
+          <GitCompare className="w-3.5 h-3.5" />
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleGit}
-          title="Shortcut: Alt+Shift+G"
-          className="px-4 py-2 text-xs font-semibold rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          🌳 Git
+        <button type="button" onClick={onToggleGit} title="Git Management (Alt+Shift+G)" aria-label="Git" className={btnClass}>
+          <GitBranch className="w-3.5 h-3.5" />
         </button>
 
         <button
           type="button"
           onClick={onToggleVPN}
-          title={`VPN Connection Control - Status: ${vpnState}`}
-          className={`px-4 py-2 text-xs font-semibold rounded-md border transition-all duration-200 flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm ${
+          title={`VPN Control (${vpnState}) — Alt+Shift+U: bật/tắt nhanh`}
+          aria-label={`VPN ${vpnState}`}
+          className={`px-2 py-1.5 rounded-md border transition flex items-center gap-1.5 cursor-pointer ${
             isConnected
-              ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 shadow-[0_0_12px_rgba(16,185,129,0.25)] font-bold'
+              ? 'border-[var(--border-strong)] bg-[var(--bg-active)] text-[var(--text-main)]'
               : isConnecting
-              ? 'border-amber-500/60 bg-amber-500/15 text-amber-400 animate-pulse font-bold'
+              ? 'border-amber-500/60 bg-[var(--bg-elevated)] text-amber-500 animate-pulse'
               : isError
-              ? 'border-rose-500/60 bg-rose-500/15 text-rose-400'
-              : 'border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981]'
+              ? 'border-rose-500/60 bg-[var(--bg-elevated)] text-rose-500'
+              : 'border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
           }`}
         >
-          <span className={`w-2 h-2 rounded-full shrink-0 ${
-            isConnected ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]' :
-            isConnecting ? 'bg-amber-400 animate-ping' :
-            isError ? 'bg-rose-500' : 'bg-slate-400'
-          }`} />
-          <span>
-            🔒 VPN {isConnected ? 'ON' : isConnecting ? '(Connecting...)' : isError ? '(Error)' : ''}
-          </span>
+          <span
+            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+              isConnected
+                ? 'bg-emerald-500'
+                : isConnecting
+                ? 'bg-amber-500 animate-ping'
+                : isError
+                ? 'bg-rose-500'
+                : 'bg-[var(--text-muted)]'
+            }`}
+          />
+          <Shield className="w-3.5 h-3.5" />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenShortcuts}
-          title="Shortcut: Alt+Shift+H"
-          className="p-2 rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          ⌨️
+        <div className="w-px h-4 bg-[var(--border)] mx-1" />
+
+        <button type="button" onClick={onOpenShortcuts} title="Shortcut: Alt+Shift+H" className={iconBtnClass}>
+          <Keyboard className="w-3.5 h-3.5" />
         </button>
 
         <button
           type="button"
           onClick={onToggleTheme}
-          title={isLightMode ? "Đổi sang Cyber Dark 🌙 (Alt+Shift+T)" : "Đổi sang Neo-Brutalism 🎨 (Alt+Shift+T)"}
-          className="p-2 rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
+          title={isLightMode ? 'Switch to Dark Monochrome (Alt+Shift+T)' : 'Switch to Light Monochrome (Alt+Shift+T)'}
+          className={iconBtnClass}
         >
-          {isLightMode ? '🌙' : '🎨'}
+          {isLightMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          title="Shortcut: Alt+Shift+I"
-          className="p-2 rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          ⚙️
+        <button type="button" onClick={onOpenSettings} title="Shortcut: Alt+Shift+I" className={iconBtnClass}>
+          <Settings className="w-3.5 h-3.5" />
         </button>
 
-        <button
-          type="button"
-          onClick={onRefresh}
-          title="Shortcut: Alt+Shift+R"
-          className="p-2 rounded-md border border-[#232a3f]/75 bg-[#1b2132]/75 hover:bg-[#232a3f]/75 hover:border-[#10b981] text-[#f1f5f9] hover:text-[#10b981] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-sm"
-        >
-          ↻
+        <button type="button" onClick={onRefresh} title="Shortcut: Alt+Shift+R" className={iconBtnClass}>
+          <RefreshCw className="w-3.5 h-3.5" />
         </button>
       </div>
     </header>

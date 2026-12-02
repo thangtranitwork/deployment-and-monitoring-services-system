@@ -7,7 +7,6 @@ import {
   Maximize2,
   Minimize2,
   Activity,
-  Globe,
   Lock,
   Unlock,
   MousePointer
@@ -40,7 +39,6 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
   const [interactiveServices, setInteractiveServices] = useState<Record<string, boolean>>({});
   const [globalScrollMode, setGlobalScrollMode] = useState<boolean>(true);
 
-  // Load target services from localStorage or props
   useEffect(() => {
     const saved = localStorage.getItem('ids_target_webview_services');
     if (saved) {
@@ -50,11 +48,10 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
           setTargetServiceNames(parsed);
           return;
         }
-      } catch (e) {
+      } catch {
         // ignore
       }
     }
-    // Fallback: all services with active log ports
     const withLogs = services
       .filter(s => {
         const port = s.metrics?.[currentEnv]?.stats_port;
@@ -64,7 +61,6 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
     setTargetServiceNames(withLogs);
   }, [services, currentEnv]);
 
-  // Filter services to show
   const activeServices = services.filter(s => {
     const hasLogPort = s.metrics?.[currentEnv]?.stats_port && s.metrics[currentEnv].stats_port !== 'N/A';
     const isTarget = targetServiceNames.length === 0 || targetServiceNames.includes(s.name);
@@ -100,137 +96,114 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
   };
 
   return (
-    <div style={{ width: '100vw', height: '100vh', maxHeight: '100vh', backgroundColor: '#0b0f19', color: '#f1f5f9', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', overflow: 'hidden' }}>
+    <div className="w-screen h-screen max-h-screen bg-[var(--bg-body)] text-[var(--text-main)] flex flex-col overflow-hidden font-sans">
       {/* Top Header Bar */}
-      <header style={{ position: 'sticky', top: 0, zIndex: 50, width: '100%', backgroundColor: 'rgba(15,23,42,0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(16,185,129,0.2)', padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', boxSizing: 'border-box', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <header className="sticky top-0 z-50 w-full bg-[var(--header-bg)] border-b border-[var(--border)] px-5 py-2.5 flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={handleBack}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '8px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#cbd5e1', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+            className="h-8 px-3 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-main)] text-xs font-medium flex items-center gap-1.5 cursor-pointer transition shrink-0"
           >
-            <ArrowLeft style={{ width: '15px', height: '15px' }} />
+            <ArrowLeft className="w-3.5 h-3.5" />
             <span>Dashboard</span>
           </button>
 
-          <div style={{ height: '20px', width: '1px', backgroundColor: 'rgba(255,255,255,0.15)' }} />
+          <div className="h-4 w-px bg-[var(--border)] shrink-0" />
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Activity style={{ width: '18px', height: '18px', color: '#34d399' }} />
-            <h1 style={{ fontSize: '15px', fontWeight: 800, color: '#fff', letterSpacing: '0.02em', margin: 0 }}>
-              Live Webview Logs Grid
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
+            <h1 className="text-sm font-semibold text-[var(--text-main)] truncate">
+              Live Logs Grid
             </h1>
-            <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 9px', borderRadius: '999px', backgroundColor: 'rgba(16,185,129,0.15)', color: '#34d399', border: '1px solid rgba(16,185,129,0.3)' }}>
-              {activeServices.length} Services
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] shrink-0">
+              {activeServices.length}
             </span>
           </div>
         </div>
 
-        {/* Controls: Environment Selector & Global Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {/* Current Environment Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(15,23,42,0.9)', border: '1px solid rgba(51,65,85,0.6)', borderRadius: '8px', padding: '3px 6px' }}>
-            <Globe style={{ width: '14px', height: '14px', color: '#38bdf8', marginLeft: '4px' }} />
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', marginRight: '4px' }}>Môi trường:</span>
+        {/* Controls */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {/* Environment Switcher */}
+          <div className="flex items-center gap-1 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md p-0.5">
             {['Development', 'Staging', 'Production'].map(env => (
               <button
                 key={env}
                 type="button"
                 onClick={() => setCurrentEnv(env)}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  border: 'none',
-                  transition: 'all 0.15s ease',
-                  background: currentEnv === env ? '#10b981' : 'transparent',
-                  color: currentEnv === env ? '#000' : '#94a3b8'
-                }}
+                className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition ${
+                  currentEnv === env
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
+                }`}
               >
                 {env}
               </button>
             ))}
           </div>
 
-          {/* Scroll / Interaction Mode Toggle */}
           <button
             type="button"
             onClick={() => setGlobalScrollMode(!globalScrollMode)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              background: globalScrollMode ? 'rgba(56,189,248,0.15)' : 'rgba(245,158,11,0.15)',
-              border: globalScrollMode ? '1px solid rgba(56,189,248,0.3)' : '1px solid rgba(245,158,11,0.3)',
-              color: globalScrollMode ? '#38bdf8' : '#f59e0b',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
-            title="Chuyển đổi giữa chế độ cuộn trang toàn bộ và tương tác Iframe"
+            className={`h-8 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 cursor-pointer transition ${
+              globalScrollMode
+                ? 'bg-[var(--bg-elevated)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-main)]'
+                : 'bg-amber-500/10 border-amber-500/40 text-amber-400'
+            }`}
+            title="Toggle between grid scrolling and direct iframe interaction"
           >
-            {globalScrollMode ? <Lock style={{ width: '14px', height: '14px' }} /> : <Unlock style={{ width: '14px', height: '14px' }} />}
-            <span>{globalScrollMode ? 'Cuộn Trang Grid' : 'Tương Tác Iframe'}</span>
+            {globalScrollMode ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            <span>{globalScrollMode ? 'Grid Scroll' : 'Interactive'}</span>
           </button>
 
-          {/* Action Buttons */}
           <button
             type="button"
             onClick={handleRefreshAll}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '8px', background: '#1e293b', border: '1px solid #334155', color: '#f1f5f9', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-            title="Refresh all webviews"
+            className="h-8 px-3 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-main)] text-xs font-medium flex items-center gap-1.5 cursor-pointer transition"
+            title="Refresh all views"
           >
-            <RefreshCw style={{ width: '14px', height: '14px', color: '#38bdf8' }} />
-            <span>Làm Mới</span>
+            <RefreshCw className="w-3.5 h-3.5 text-[var(--text-dim)]" />
+            <span>Refresh</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenAllInTabs}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '8px', background: 'rgba(16,185,129,0.2)', border: '1px solid rgba(16,185,129,0.4)', color: '#6ee7b7', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-            title="Open all active log streams in external browser tabs"
+            disabled={activeServices.length === 0}
+            className="h-8 px-3 rounded-md bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition"
+            title="Open all active log streams in new browser tabs"
           >
-            <ExternalLink style={{ width: '14px', height: '14px' }} />
-            <span>Mở Tất Cả Tab Mới</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Open All</span>
           </button>
         </div>
       </header>
 
-      {/* Main Content Area with Scrollable Container */}
-      <div className="webview-logs-main" style={{ flex: 1, width: '100%', padding: '20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', overflowY: 'auto', minHeight: 0 }}>
+      {/* Main Content */}
+      <div className="flex-1 w-full p-5 overflow-y-auto min-h-0">
         {activeServices.length === 0 ? (
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 20px', textAlign: 'center', background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px' }}>
-            <Activity style={{ width: '48px', height: '48px', color: '#475569', marginBottom: '12px' }} />
-            <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#cbd5e1', margin: 0 }}>Không tìm thấy Webview Logs</h3>
-            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '6px', marginBottom: '16px' }}>
-              Không có service nào có cổng log hoạt động trên môi trường [{currentEnv}].
+          <div className="w-full py-20 px-6 flex flex-col items-center justify-center text-center bg-[var(--bg-card)] border border-[var(--border)] rounded-lg">
+            <Activity className="w-10 h-10 text-[var(--text-muted)] mb-3" />
+            <h3 className="text-sm font-semibold text-[var(--text-main)]">No Active Log Streams</h3>
+            <p className="text-xs text-[var(--text-dim)] mt-1 mb-4">
+              No services have an active stats port in {currentEnv}.
             </p>
             <button
               type="button"
               onClick={handleBack}
-              style={{ padding: '8px 18px', background: '#10b981', color: '#000', fontWeight: 800, fontSize: '12px', borderRadius: '10px', border: 'none', cursor: 'pointer' }}
+              className="h-8 px-4 rounded-md bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] text-xs font-semibold cursor-pointer transition"
             >
-              Quay lại Dashboard
+              Back to Dashboard
             </button>
           </div>
         ) : (
-          /* Strict Explicit 2-Column Grid Layout with Scroll-Friendly Container */
           <div
+            className="grid gap-4 pb-8"
             style={{
-              display: 'grid',
-              gridTemplateColumns: fullscreenService
-                ? '1fr'
-                : activeServices.length === 1
-                ? '1fr'
-                : 'repeat(2, minmax(0, 1fr))',
-              gap: '20px',
-              width: '100%',
-              boxSizing: 'border-box',
-              paddingBottom: '40px'
+              gridTemplateColumns:
+                fullscreenService || activeServices.length === 1
+                  ? '1fr'
+                  : 'repeat(2, minmax(0, 1fr))'
             }}
           >
             {activeServices
@@ -245,148 +218,99 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
                 return (
                   <div
                     key={svc.name}
-                    style={{
-                      width: '100%',
-                      minWidth: 0,
-                      height: isFullscreen ? 'calc(100vh - 130px)' : '720px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      backgroundColor: '#0f172a',
-                      border: '1px solid rgba(51, 65, 85, 0.8)',
-                      borderRadius: '16px',
-                      overflow: 'hidden',
-                      boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
-                      boxSizing: 'border-box',
-                      flexShrink: 0
-                    }}
+                    className={`w-full min-w-0 flex flex-col bg-[var(--bg-card)] border border-[var(--border)] rounded-lg overflow-hidden ${
+                      isFullscreen ? 'h-[calc(100vh-110px)]' : 'h-[660px]'
+                    }`}
                   >
-                    {/* Webview Card Header */}
-                    <div
-                      style={{
-                        height: '46px',
-                        padding: '0 16px',
-                        backgroundColor: '#090d16',
-                        borderBottom: '1px solid rgba(30, 41, 59, 0.8)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                        flexShrink: 0
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, overflow: 'hidden' }}>
-                        <span style={{ width: '10px', height: '10px', borderRadius: '999px', backgroundColor: '#10b981', boxShadow: '0 0 8px #10b981', flexShrink: 0 }} />
-                        <span style={{ fontWeight: 800, fontSize: '14px', color: '#6ee7b7', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {/* Card Header */}
+                    <div className="h-11 px-4 bg-[var(--bg-elevated)] border-b border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                        <span className="font-semibold text-xs text-[var(--text-main)] truncate">
                           {svc.name}
                         </span>
                         {port && (
-                          <span style={{ fontSize: '11px', fontFamily: 'monospace', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', backgroundColor: '#1e293b', color: '#38bdf8', border: '1px solid rgba(56,189,248,0.2)', flexShrink: 0 }}>
-                            Port :{port}
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-dim)] shrink-0">
+                            :{port}
                           </span>
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => toggleServiceInteraction(svc.name)}
-                          style={{
-                            padding: '6px 10px',
-                            borderRadius: '8px',
-                            background: isInteractive ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.05)',
-                            border: isInteractive ? '1px solid rgba(16,185,129,0.4)' : '1px solid rgba(255,255,255,0.1)',
-                            color: isInteractive ? '#6ee7b7' : '#94a3b8',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px'
-                          }}
-                          title={isInteractive ? 'Đang bật tương tác (bấm để khoá cuộn trang)' : 'Đang bật cuộn trang (bấm để tương tác iframe)'}
+                          className={`h-7 px-2.5 rounded border text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
+                            isInteractive
+                              ? 'bg-[var(--btn-primary-bg)] border-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]'
+                              : 'bg-[var(--bg-card)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
+                          }`}
+                          title={isInteractive ? 'Lock scrolling' : 'Enable interaction'}
                         >
-                          {isInteractive ? <Unlock style={{ width: '13px', height: '13px' }} /> : <Lock style={{ width: '13px', height: '13px' }} />}
-                          <span>{isInteractive ? 'Tương Tác' : 'Cuộn Trang'}</span>
+                          {isInteractive ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                          <span>{isInteractive ? 'Interactive' : 'Scroll'}</span>
                         </button>
 
                         {logUrl && (
                           <button
                             type="button"
                             onClick={() => window.open(logUrl, '_blank')}
-                            style={{ padding: '6px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
-                            title="Open in new browser tab"
+                            className="h-7 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition"
+                            title="Open in new tab"
                           >
-                            <ExternalLink style={{ width: '13px', height: '13px' }} />
-                            <span>Tab Mới</span>
+                            <ExternalLink className="w-3 h-3" />
+                            <span>Open Tab</span>
                           </button>
                         )}
+
                         <button
                           type="button"
                           onClick={() => setFullscreenService(isFullscreen ? null : svc.name)}
-                          style={{ padding: '6px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: isFullscreen ? '#f59e0b' : '#cbd5e1', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
-                          title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                          className="h-7 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition"
+                          title={isFullscreen ? 'Exit fullscreen' : 'Expand'}
                         >
                           {isFullscreen ? (
                             <>
-                              <Minimize2 style={{ width: '13px', height: '13px' }} />
-                              <span>Thu Nhỏ</span>
+                              <Minimize2 className="w-3 h-3" />
+                              <span>Collapse</span>
                             </>
                           ) : (
                             <>
-                              <Maximize2 style={{ width: '13px', height: '13px' }} />
-                              <span>Phóng To</span>
+                              <Maximize2 className="w-3 h-3" />
+                              <span>Expand</span>
                             </>
                           )}
                         </button>
                       </div>
                     </div>
 
-                    {/* Webview Iframe Body */}
-                    <div style={{ flex: 1, width: '100%', height: '100%', minWidth: 0, minHeight: 0, backgroundColor: '#090d16', position: 'relative', overflow: 'hidden' }}>
+                    {/* Card Body */}
+                    <div className="flex-1 w-full h-full min-w-0 min-h-0 bg-[var(--bg-body)] relative overflow-hidden">
                       {logUrl ? (
                         <>
                           <iframe
                             key={`${svc.name}-${iframeKey}`}
                             src={logUrl}
-                            title={`Webview Log Stream - ${svc.name}`}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              minWidth: '100%',
-                              minHeight: '100%',
-                              border: 'none',
-                              display: 'block',
-                              backgroundColor: '#090d16',
-                              pointerEvents: isInteractive ? 'auto' : 'none'
-                            }}
+                            title={`Logs - ${svc.name}`}
+                            className="w-full h-full border-none block bg-[var(--bg-body)]"
+                            style={{ pointerEvents: isInteractive ? 'auto' : 'none' }}
                             loading="lazy"
                           />
                           {!isInteractive && (
                             <div
                               onClick={() => toggleServiceInteraction(svc.name)}
-                              style={{
-                                position: 'absolute',
-                                inset: 0,
-                                cursor: 'pointer',
-                                zIndex: 10,
-                                display: 'flex',
-                                alignItems: 'flex-end',
-                                justifyContent: 'flex-end',
-                                padding: '12px',
-                                background: 'transparent'
-                              }}
-                              title="Bấm vào đây để mở tương tác trực tiếp với Iframe Log Stream"
+                              className="absolute inset-0 cursor-pointer z-10 flex items-end justify-end p-3"
                             >
-                              <div style={{ background: 'rgba(15,23,42,0.85)', backdropFilter: 'blur(6px)', border: '1px solid rgba(56,189,248,0.3)', color: '#38bdf8', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '6px', pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}>
-                                <MousePointer style={{ width: '12px', height: '12px' }} />
-                                <span>💡 Cuộn trang tự do (Bấm để tương tác Log)</span>
+                              <div className="bg-[var(--bg-card)]/95 border border-[var(--border-strong)] text-[var(--text-main)] text-[11px] font-medium px-2.5 py-1 rounded-md shadow-lg flex items-center gap-1.5">
+                                <MousePointer className="w-3 h-3 text-[var(--text-dim)]" />
+                                <span>Click to interact</span>
                               </div>
                             </div>
                           )}
                         </>
                       ) : (
-                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '12px' }}>
-                          <span>Không tìm thấy Webview URL cho service này</span>
+                        <div className="w-full h-full flex items-center justify-center text-xs text-[var(--text-muted)]">
+                          Log URL unavailable
                         </div>
                       )}
                     </div>
@@ -399,4 +323,3 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
     </div>
   );
 };
-
