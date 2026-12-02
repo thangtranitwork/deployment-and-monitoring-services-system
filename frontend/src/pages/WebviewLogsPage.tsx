@@ -2,17 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  ExternalLink,
   RefreshCw,
-  Maximize2,
-  Minimize2,
   Activity,
-  Lock,
-  Unlock,
-  MousePointer
+  Search
 } from 'lucide-react';
 import { Service } from '../types';
-import { getServiceLogUrl } from '../components/modals/MultiWebviewLogsModal';
+import { ServiceInspectorPanel } from '../components/ServiceInspectorPanel';
 
 interface WebviewLogsPageProps {
   services: Service[];
@@ -35,9 +30,8 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
   const [currentEnv, setCurrentEnv] = useState<string>(initialEnv || 'Development');
   const [targetServiceNames, setTargetServiceNames] = useState<string[]>([]);
   const [fullscreenService, setFullscreenService] = useState<string | null>(null);
-  const [iframeKey, setIframeKey] = useState<number>(Date.now());
-  const [interactiveServices, setInteractiveServices] = useState<Record<string, boolean>>({});
-  const [globalScrollMode, setGlobalScrollMode] = useState<boolean>(true);
+  const [refreshSignal, setRefreshSignal] = useState<number>(Date.now());
+  const [globalQuery, setGlobalQuery] = useState<string>('');
 
   useEffect(() => {
     const saved = localStorage.getItem('ids_target_webview_services');
@@ -68,16 +62,7 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
   });
 
   const handleRefreshAll = () => {
-    setIframeKey(Date.now());
-  };
-
-  const handleOpenAllInTabs = () => {
-    activeServices.forEach(s => {
-      const url = getServiceLogUrl(s, currentEnv, devAgentUrl, stgAgentUrl, prodAgentUrl);
-      if (url) {
-        window.open(url, '_blank');
-      }
-    });
+    setRefreshSignal(Date.now());
   };
 
   const handleBack = () => {
@@ -86,13 +71,6 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
     } else {
       navigate('/');
     }
-  };
-
-  const toggleServiceInteraction = (name: string) => {
-    setInteractiveServices(prev => ({
-      ...prev,
-      [name]: !prev[name]
-    }));
   };
 
   return (
@@ -114,7 +92,7 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
             <h1 className="text-sm font-semibold text-[var(--text-main)] truncate">
-              Live Logs Grid
+              Service Logs & Stats
             </h1>
             <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-dim)] shrink-0">
               {activeServices.length}
@@ -124,7 +102,17 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
 
         {/* Controls */}
         <div className="flex items-center gap-2.5 shrink-0">
-          {/* Environment Switcher */}
+          <div className="relative w-56 hidden md:block">
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={globalQuery}
+              onChange={(e) => setGlobalQuery(e.target.value)}
+              placeholder="Search all logs..."
+              className="w-full h-8 pl-8 pr-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)]"
+            />
+          </div>
+
           <div className="flex items-center gap-1 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md p-0.5">
             {['Development', 'Staging', 'Production'].map(env => (
               <button
@@ -144,37 +132,12 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
 
           <button
             type="button"
-            onClick={() => setGlobalScrollMode(!globalScrollMode)}
-            className={`h-8 px-3 rounded-md border text-xs font-medium flex items-center gap-1.5 cursor-pointer transition ${
-              globalScrollMode
-                ? 'bg-[var(--bg-elevated)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-main)]'
-                : 'bg-amber-500/10 border-amber-500/40 text-amber-400'
-            }`}
-            title="Toggle between grid scrolling and direct iframe interaction"
-          >
-            {globalScrollMode ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-            <span>{globalScrollMode ? 'Grid Scroll' : 'Interactive'}</span>
-          </button>
-
-          <button
-            type="button"
             onClick={handleRefreshAll}
             className="h-8 px-3 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-main)] text-xs font-medium flex items-center gap-1.5 cursor-pointer transition"
-            title="Refresh all views"
+            title="Refresh all panels"
           >
             <RefreshCw className="w-3.5 h-3.5 text-[var(--text-dim)]" />
             <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenAllInTabs}
-            disabled={activeServices.length === 0}
-            className="h-8 px-3 rounded-md bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition"
-            title="Open all active log streams in new browser tabs"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Open All</span>
           </button>
         </div>
       </header>
@@ -209,111 +172,27 @@ export const WebviewLogsPage: React.FC<WebviewLogsPageProps> = ({
             {activeServices
               .filter(s => !fullscreenService || s.name === fullscreenService)
               .map(svc => {
-                const logUrl = getServiceLogUrl(svc, currentEnv, devAgentUrl, stgAgentUrl, prodAgentUrl);
                 const isFullscreen = fullscreenService === svc.name;
-                const metric = svc.metrics?.[currentEnv];
-                const port = metric?.stats_port;
-                const isInteractive = !globalScrollMode || !!interactiveServices[svc.name];
+                const port = svc.metrics?.[currentEnv]?.stats_port;
 
                 return (
                   <div
                     key={svc.name}
-                    className={`w-full min-w-0 flex flex-col bg-[var(--bg-card)] border border-[var(--border)] rounded-lg overflow-hidden ${
-                      isFullscreen ? 'h-[calc(100vh-110px)]' : 'h-[660px]'
-                    }`}
+                    className={isFullscreen ? 'h-[calc(100vh-110px)]' : 'h-[580px]'}
                   >
-                    {/* Card Header */}
-                    <div className="h-11 px-4 bg-[var(--bg-elevated)] border-b border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                        <span className="font-semibold text-xs text-[var(--text-main)] truncate">
-                          {svc.name}
-                        </span>
-                        {port && (
-                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-dim)] shrink-0">
-                            :{port}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => toggleServiceInteraction(svc.name)}
-                          className={`h-7 px-2.5 rounded border text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
-                            isInteractive
-                              ? 'bg-[var(--btn-primary-bg)] border-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]'
-                              : 'bg-[var(--bg-card)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
-                          }`}
-                          title={isInteractive ? 'Lock scrolling' : 'Enable interaction'}
-                        >
-                          {isInteractive ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
-                          <span>{isInteractive ? 'Interactive' : 'Scroll'}</span>
-                        </button>
-
-                        {logUrl && (
-                          <button
-                            type="button"
-                            onClick={() => window.open(logUrl, '_blank')}
-                            className="h-7 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition"
-                            title="Open in new tab"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                            <span>Open Tab</span>
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => setFullscreenService(isFullscreen ? null : svc.name)}
-                          className="h-7 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition"
-                          title={isFullscreen ? 'Exit fullscreen' : 'Expand'}
-                        >
-                          {isFullscreen ? (
-                            <>
-                              <Minimize2 className="w-3 h-3" />
-                              <span>Collapse</span>
-                            </>
-                          ) : (
-                            <>
-                              <Maximize2 className="w-3 h-3" />
-                              <span>Expand</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Card Body */}
-                    <div className="flex-1 w-full h-full min-w-0 min-h-0 bg-[var(--bg-body)] relative overflow-hidden">
-                      {logUrl ? (
-                        <>
-                          <iframe
-                            key={`${svc.name}-${iframeKey}`}
-                            src={logUrl}
-                            title={`Logs - ${svc.name}`}
-                            className="w-full h-full border-none block bg-[var(--bg-body)]"
-                            style={{ pointerEvents: isInteractive ? 'auto' : 'none' }}
-                            loading="lazy"
-                          />
-                          {!isInteractive && (
-                            <div
-                              onClick={() => toggleServiceInteraction(svc.name)}
-                              className="absolute inset-0 cursor-pointer z-10 flex items-end justify-end p-3"
-                            >
-                              <div className="bg-[var(--bg-card)]/95 border border-[var(--border-strong)] text-[var(--text-main)] text-[11px] font-medium px-2.5 py-1 rounded-md shadow-lg flex items-center gap-1.5">
-                                <MousePointer className="w-3 h-3 text-[var(--text-dim)]" />
-                                <span>Click to interact</span>
-                              </div>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs text-[var(--text-muted)]">
-                          Log URL unavailable
-                        </div>
-                      )}
-                    </div>
+                    <ServiceInspectorPanel
+                      serviceName={svc.name}
+                      currentEnv={currentEnv}
+                      statsPort={port}
+                      devAgentUrl={devAgentUrl}
+                      stgAgentUrl={stgAgentUrl}
+                      prodAgentUrl={prodAgentUrl}
+                      refreshSignal={refreshSignal}
+                      globalQuery={globalQuery}
+                      isExpanded={isFullscreen}
+                      onToggleExpand={() => setFullscreenService(isFullscreen ? null : svc.name)}
+                      compact={!isFullscreen}
+                    />
                   </div>
                 );
               })}

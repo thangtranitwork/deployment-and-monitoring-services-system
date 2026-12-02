@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, ExternalLink, Activity, X, FileText } from 'lucide-react';
+import { RefreshCw, Activity, X, FileText, ArrowLeft } from 'lucide-react';
 import { CyberLoader } from '../CyberLoader';
+import { ServiceInspectorPanel } from '../ServiceInspectorPanel';
 
 interface HealthMonitorModalProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
   const [sortCol, setSortCol] = useState<keyof ServiceMetric>('service');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [inspectingService, setInspectingService] = useState<{ name: string; statsPort?: string } | null>(null);
 
   const fetchMetrics = async () => {
     try {
@@ -66,6 +68,7 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setInspectingService(null);
       fetchMetrics();
       const interval = setInterval(fetchMetrics, 3000);
       return () => clearInterval(interval);
@@ -125,37 +128,35 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
     }
   };
 
-  const handleOpenLogs = (statsPort?: string) => {
+  const handleOpenLogs = (serviceName: string, statsPort?: string) => {
     if (!statsPort || statsPort === 'N/A') return;
-    const agentUrl =
-      env === 'Development'
-        ? devAgentUrl
-        : env === 'Staging'
-        ? stgAgentUrl
-        : prodAgentUrl;
-
-    let hostname = window.location.hostname || 'localhost';
-    if (agentUrl) {
-      try {
-        hostname = new URL(agentUrl).hostname;
-      } catch {
-        // keep default hostname if agentUrl is malformed
-      }
-    }
-    window.open(`http://${hostname}:${statsPort}`, '_blank');
+    setInspectingService({ name: serviceName, statsPort });
   };
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/80  flex items-center justify-center p-4">
       <div className="relative w-[95vw] max-w-6xl h-[92vh] max-h-[92vh] bg-[var(--bg-card)] border border-[var(--border)] rounded-lg shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.15)] flex flex-col overflow-hidden text-[var(--text-main)]">
         {/* Header */}
-        <div className="px-6 py-3.5 border-b border-[var(--border)] flex justify-between items-center bg-[var(--bg-card)]">
+        <div className="px-6 py-3.5 border-b border-[var(--border)] flex justify-between items-center bg-[var(--bg-card)] shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)] flex items-center justify-center">
-              <Activity className="w-3.5 h-3.5 text-[var(--text-main)]" />
-            </div>
+            {inspectingService ? (
+              <button
+                type="button"
+                onClick={() => setInspectingService(null)}
+                className="h-7 px-2.5 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text-main)] flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+            ) : (
+              <div className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)] flex items-center justify-center">
+                <Activity className="w-3.5 h-3.5 text-[var(--text-main)]" />
+              </div>
+            )}
             <h2 className="text-sm font-semibold text-[var(--text-main)]">
-              Server Health & Metrics
+              {inspectingService
+                ? `${inspectingService.name} — ${env}`
+                : 'Server Health & Metrics'}
             </h2>
           </div>
 
@@ -170,7 +171,20 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
           </button>
         </div>
 
-        {/* Top Summary Widgets Row */}
+        {inspectingService ? (
+          <div className="flex-1 p-4 bg-[var(--bg-body)] min-h-0">
+            <ServiceInspectorPanel
+              serviceName={inspectingService.name}
+              currentEnv={env}
+              statsPort={inspectingService.statsPort}
+              devAgentUrl={devAgentUrl}
+              stgAgentUrl={stgAgentUrl}
+              prodAgentUrl={prodAgentUrl}
+            />
+          </div>
+        ) : (
+          <>
+            {/* Top Summary Widgets Row */}
         <div className="p-4 px-6 border-b border-[var(--border)] bg-[var(--bg-elevated)] grid grid-cols-4 gap-4">
           <div className="p-3 bg-[var(--bg-card)] rounded-lg border border-[var(--border)]">
             <div className="text-[10px] font-semibold text-[var(--text-dim)] uppercase tracking-wider">Environment</div>
@@ -256,12 +270,11 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
                         {hasStats ? (
                           <button
                             type="button"
-                            onClick={() => handleOpenLogs(m.stats_port)}
+                            onClick={() => handleOpenLogs(m.service, m.stats_port)}
                             className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition cursor-pointer inline-flex items-center gap-1.5"
                           >
                             <FileText className="w-3 h-3 text-[var(--text-dim)]" />
                             <span>Logs</span>
-                            <ExternalLink className="w-3 h-3 text-[var(--text-dim)]" />
                           </button>
                         ) : (
                           <span className="text-[11px] text-[var(--text-muted)]">—</span>
@@ -281,10 +294,16 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
             </table>
           </div>
         </div>
+          </>
+        )}
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-[var(--border)] flex justify-end bg-[var(--bg-elevated)]">
-          <button onClick={onClose} className="px-5 py-1.5 text-xs font-semibold rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition-all">
+        <div className="px-6 py-3 border-t border-[var(--border)] flex justify-end bg-[var(--bg-card)] shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 h-8 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
+          >
             Close
           </button>
         </div>

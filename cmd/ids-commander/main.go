@@ -96,6 +96,9 @@ func main() {
 	mux.HandleFunc("/api/history/{service_name}", historyHandler)
 	mux.HandleFunc("/api/stats", statsHandler)
 	mux.HandleFunc("/api/agent-metrics", agentMetricsHandler)
+	mux.HandleFunc("/api/inspector/logs/{service_name}", serviceInspectorLogsHandler)
+	mux.HandleFunc("/api/inspector/stats/{service_name}", serviceInspectorStatsHandler)
+	mux.HandleFunc("/api/inspector/pprof/{service_name}", serviceInspectorPprofHandler)
 	mux.HandleFunc("/api/deploy", deployHandler)
 	mux.HandleFunc("/api/voice/command", voiceCommandHandler)
 

@@ -657,18 +657,9 @@ export const App: React.FC = () => {
   };
 
   const handleOpenSingleWebviewLog = (serviceName: string) => {
-    const metric = selectedService?.metrics?.[currentEnv];
-    if (metric && metric.stats_port && metric.stats_port !== 'N/A') {
-      const agentUrl = currentEnv === 'Development' ? settings.dev_agent_url :
-                       currentEnv === 'Staging' ? settings.stg_agent_url : settings.prod_agent_url;
-      try {
-        const host = agentUrl ? new URL(agentUrl).hostname : window.location.hostname;
-        window.open(`http://${host}:${metric.stats_port}`, '_blank');
-        return;
-      } catch {}
-    }
-    localStorage.setItem('ids_target_webview_services', JSON.stringify([serviceName]));
-    navigate('/webview-logs');
+    setWebviewFocusService(serviceName);
+    setMultiWebviewTargetServices([serviceName]);
+    setIsMultiWebviewLogsOpen(true);
   };
 
   const handleOpenLogs = () => {
