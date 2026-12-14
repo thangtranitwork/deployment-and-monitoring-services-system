@@ -2,26 +2,37 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
+import { ServiceInspectorPanel } from './ServiceInspectorPanel';
 
 interface TerminalViewProps {
   selectedServiceName?: string;
   pwdPath: string;
   deployLogs: string;
-  activeTab?: 'pty' | 'deploy';
-  onTabChange?: (tab: 'pty' | 'deploy') => void;
+  currentEnv?: string;
+  statsPort?: string;
+  devAgentUrl?: string;
+  stgAgentUrl?: string;
+  prodAgentUrl?: string;
+  activeTab?: 'pty' | 'deploy' | 'service';
+  onTabChange?: (tab: 'pty' | 'deploy' | 'service') => void;
 }
 
 export const TerminalView: React.FC<TerminalViewProps> = ({
   selectedServiceName,
   pwdPath: initialPwd,
   deployLogs,
+  currentEnv = 'Development',
+  statsPort,
+  devAgentUrl,
+  stgAgentUrl,
+  prodAgentUrl,
   activeTab: controlledTab,
   onTabChange
 }) => {
-  const [internalTab, setInternalTab] = useState<'pty' | 'deploy'>('pty');
+  const [internalTab, setInternalTab] = useState<'pty' | 'deploy' | 'service'>('pty');
   const activeTab = controlledTab !== undefined ? controlledTab : internalTab;
 
-  const setActiveTab = (tab: 'pty' | 'deploy') => {
+  const setActiveTab = (tab: 'pty' | 'deploy' | 'service') => {
     setInternalTab(tab);
     if (onTabChange) onTabChange(tab);
   };
@@ -186,6 +197,21 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
             >
               Deploy Logs
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('service')}
+              disabled={!selectedServiceName}
+              className={`px-2.5 py-1 text-[11px] font-medium rounded transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 ${
+                activeTab === 'service'
+                  ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                  : 'bg-transparent text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
+              }`}
+            >
+              <span>Service Logs</span>
+              {statsPort && statsPort !== 'N/A' && (
+                <span className="font-mono text-[10px] opacity-75">:{statsPort}</span>
+              )}
+            </button>
           </div>
 
           <div className="font-mono text-xs text-[var(--text-dim)] truncate max-w-[280px]">
@@ -214,7 +240,29 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
         {deployLogs || 'No deployment logs available.'}
       </div>
 
+      {/* Terminal View 3: Native Service Logs & Stats */}
+      {activeTab === 'service' && (
+        <div className="flex-1 min-h-0 flex flex-col bg-[var(--bg-card)]">
+          {selectedServiceName ? (
+            <ServiceInspectorPanel
+              serviceName={selectedServiceName}
+              currentEnv={currentEnv}
+              statsPort={statsPort}
+              devAgentUrl={devAgentUrl}
+              stgAgentUrl={stgAgentUrl}
+              prodAgentUrl={prodAgentUrl}
+              hideHeader
+            />
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-xs text-[var(--text-muted)]">
+              Select a service to view logs.
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Snippet Quick Bar */}
+      {activeTab !== 'service' && (
       <div className="px-3 py-1.5 bg-[var(--bg-card)] border-t border-[var(--border)] flex items-center gap-2 overflow-x-auto shrink-0 scrollbar-none">
         <span className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider shrink-0">
           Snippets:
@@ -239,6 +287,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({
           + Add Snippet
         </button>
       </div>
+      )}
     </div>
   );
 };

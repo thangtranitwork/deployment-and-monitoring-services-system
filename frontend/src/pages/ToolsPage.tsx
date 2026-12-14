@@ -232,7 +232,7 @@ async function checkServiceHealth(port) {
         body: JSON.stringify({ password: bcryptVerifyPass, hash: bcryptVerifyHash })
       });
       const data = await res.json();
-      setBcryptVerifyResult(data.valid ? '✅ Valid Hash Match!' : '❌ Invalid Hash');
+      setBcryptVerifyResult(data.valid ? 'Valid Hash Match' : 'Invalid Hash');
     } catch (e: any) {
       setBcryptVerifyResult('Error: ' + e.message);
     }
@@ -267,7 +267,7 @@ async function checkServiceHealth(port) {
         if (payloadObj.exp) {
           const expDate = new Date(payloadObj.exp * 1000);
           const isExp = Date.now() > payloadObj.exp * 1000;
-          setJwtExpStatus(isExp ? `❌ Expired on ${expDate.toLocaleString()}` : `✅ Active until ${expDate.toLocaleString()}`);
+          setJwtExpStatus(isExp ? `Expired on ${expDate.toLocaleString()}` : `Active until ${expDate.toLocaleString()}`);
         } else {
           setJwtExpStatus('ℹ️ No Expiration Field');
         }

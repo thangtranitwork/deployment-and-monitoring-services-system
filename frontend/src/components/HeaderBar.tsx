@@ -89,7 +89,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <button
           type="button"
           onClick={onToggleVPN}
-          title={`VPN Control (${vpnState}) — Alt+Shift+U: bật/tắt nhanh`}
+          title={`VPN Control (${vpnState}) — Alt+Shift+U`}
           aria-label={`VPN ${vpnState}`}
           className={`px-2 py-1.5 rounded-md border transition flex items-center gap-1.5 cursor-pointer ${
             isConnected

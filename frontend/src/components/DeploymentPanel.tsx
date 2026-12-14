@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, RefreshCw, FileText, Play } from 'lucide-react';
 import { Service, WorkspaceItem } from '../types';
+import type { DeployHistoryEntry } from './modals/DeployHistoryModal';
+
+const DeployHistoryModal = lazy(() =>
+  import('./modals/DeployHistoryModal').then((m) => ({ default: m.DeployHistoryModal }))
+);
 
 interface DeploymentPanelProps {
   selectedService: Service | null;
@@ -32,6 +37,32 @@ export const DeploymentPanel: React.FC<DeploymentPanelProps> = ({
   const [deployMsg, setDeployMsg] = useState<string>(selectedService?.last_commit || '');
   const [commitHistory, setCommitHistory] = useState<string[]>([]);
   const [msgIndex, setMsgIndex] = useState<number>(0);
+  const [lastDeploy, setLastDeploy] = useState<DeployHistoryEntry | null>(null);
+  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!selectedService?.name) {
+      setLastDeploy(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/history/${encodeURIComponent(selectedService.name)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        if (Array.isArray(data) && data.length > 0) {
+          setLastDeploy(data[0]);
+        } else {
+          setLastDeploy(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLastDeploy(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedService?.name, isDeploying]);
 
   useEffect(() => {
     const initialMsg = selectedService?.last_commit || '';
@@ -309,16 +340,54 @@ export const DeploymentPanel: React.FC<DeploymentPanelProps> = ({
         })()}
 
       {/* History Bar */}
-      <div className="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] flex justify-between items-center text-xs">
-        <div className="text-[var(--text-muted)] font-mono text-[11px]">Last deploy: —</div>
+      <div className="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] flex justify-between items-center gap-3 text-xs">
+        <div className="flex items-center gap-2 min-w-0 flex-1 text-[var(--text-muted)] font-mono text-[11px] truncate">
+          {lastDeploy ? (
+            <>
+              <span
+                className={`px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase shrink-0 ${
+                  lastDeploy.status?.toLowerCase() !== 'failed' && lastDeploy.status?.toLowerCase() !== 'error'
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                }`}
+              >
+                {lastDeploy.status || 'success'}
+              </span>
+              <span className="truncate">
+                Last deploy: <strong className="text-[var(--text-main)]">{lastDeploy.created_at}</strong> •{' '}
+                {lastDeploy.user_name || 'Developer'} • {lastDeploy.environment}
+                {lastDeploy.branch ? ` • ${lastDeploy.branch}` : ''}
+              </span>
+            </>
+          ) : (
+            <span>Last deploy: —</span>
+          )}
+        </div>
         <button
           type="button"
-          disabled
-          className="px-2.5 py-1 text-[11px] font-mono border border-[var(--border)] rounded-md opacity-50 cursor-not-allowed bg-[var(--bg-elevated)] text-[var(--text-dim)]"
+          disabled={!selectedService}
+          onClick={() => setIsHistoryOpen(true)}
+          className="px-2.5 py-1 text-[11px] font-mono border border-[var(--border)] rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-main)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0"
         >
           View More
         </button>
       </div>
+
+      {isHistoryOpen && selectedService && (
+        <Suspense fallback={null}>
+          <DeployHistoryModal
+            isOpen={isHistoryOpen}
+            onClose={() => setIsHistoryOpen(false)}
+            serviceName={selectedService.name}
+            onRefreshService={onRefresh}
+            onRollbackDeploy={(env, message) => {
+              onEnvChange(env);
+              setDeployMsg(message);
+              onTriggerDeploy(message);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

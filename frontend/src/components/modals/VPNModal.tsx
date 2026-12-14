@@ -79,7 +79,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [saveCreds, setSaveCreds] = useState<boolean>(true);
-  const [logs, setLogs] = useState<string>('Đang chờ nhật ký kết nối...');
+  const [logs, setLogs] = useState<string>('Waiting for connection logs...');
   const [customDir, setCustomDir] = useState<string>(() => localStorage.getItem('vpn_custom_dir') || '');
   const [assignedIp, setAssignedIp] = useState<string>('');
   const [assignedInterface, setAssignedInterface] = useState<string>('');
@@ -89,7 +89,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
   const [isKilling, setIsKilling] = useState(false);
   const [isActionPending, setIsActionPending] = useState(false);
 
-  // Inline UI states (replacing native alert/confirm/prompt)
+  // Inline UI states
   const [feedback, setFeedback] = useState<FeedbackNotice | null>(null);
   const [isSavingPromptOpen, setIsSavingPromptOpen] = useState(false);
   const [accountLabelInput, setAccountLabelInput] = useState('');
@@ -130,7 +130,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
 
     try {
       setIsKilling(true);
-      setLogs(prev => prev + `\n[${new Date().toLocaleTimeString()}] Đang dừng toàn bộ tiến trình OpenVPN...\n`);
+      setLogs(prev => prev + `\n[${new Date().toLocaleTimeString()}] Stopping all OpenVPN processes...\n`);
       const res = await fetch('/api/vpn/killall', { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
@@ -140,12 +140,12 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
         if (data.diagnostics) {
           setDiagnostics(data.diagnostics);
         }
-        setLogs(prev => prev + `[${new Date().toLocaleTimeString()}] Đã dọn sạch toàn bộ tiến trình OpenVPN. Hệ thống sẵn sàng kết nối.\n`);
-        setFeedback({ type: 'success', text: 'Đã dừng toàn bộ tiến trình OpenVPN.' });
+        setLogs(prev => prev + `[${new Date().toLocaleTimeString()}] All OpenVPN processes stopped. Ready to connect.\n`);
+        setFeedback({ type: 'success', text: 'Stopped all OpenVPN processes.' });
       }
     } catch (e: any) {
-      setLogs(prev => prev + `[Lỗi] Không thể dọn dẹp tiến trình: ${e.message}\n`);
-      setFeedback({ type: 'error', text: `Không thể dọn dẹp tiến trình: ${e.message}` });
+      setLogs(prev => prev + `[Error] Failed to clean up processes: ${e.message}\n`);
+      setFeedback({ type: 'error', text: `Failed to clean up processes: ${e.message}` });
     } finally {
       setIsKilling(false);
     }
@@ -307,7 +307,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
 
   const openSaveAccountPrompt = () => {
     if (!username.trim() || !password.trim()) {
-      setFeedback({ type: 'error', text: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu trước khi lưu.' });
+      setFeedback({ type: 'error', text: 'Please enter both username and password before saving.' });
       return;
     }
     const currentLabel = selectedAccountId
@@ -322,7 +322,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
     e.preventDefault();
     const label = accountLabelInput.trim();
     if (!label) {
-      setFeedback({ type: 'error', text: 'Vui lòng nhập tên gợi nhớ cho tài khoản.' });
+      setFeedback({ type: 'error', text: 'Please enter an account label.' });
       return;
     }
 
@@ -346,13 +346,13 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
           localStorage.setItem('vpn_selected_account_id', match.id);
         }
         setIsSavingPromptOpen(false);
-        setFeedback({ type: 'success', text: 'Đã lưu tài khoản thành công.' });
+        setFeedback({ type: 'success', text: 'Account saved.' });
       } else {
         const err = await res.json();
-        setFeedback({ type: 'error', text: err.error || 'Không thể lưu tài khoản.' });
+        setFeedback({ type: 'error', text: err.error || 'Failed to save account.' });
       }
     } catch (err: any) {
-      setFeedback({ type: 'error', text: `Lỗi kết nối: ${err.message}` });
+      setFeedback({ type: 'error', text: `Connection error: ${err.message}` });
     }
   };
 
@@ -374,10 +374,10 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
         setSelectedAccountId('');
         localStorage.setItem('vpn_selected_account_id', '');
         await loadVPNData();
-        setFeedback({ type: 'success', text: 'Đã xóa tài khoản khỏi danh sách.' });
+        setFeedback({ type: 'success', text: 'Account deleted.' });
       }
     } catch {
-      setFeedback({ type: 'error', text: 'Không thể xóa tài khoản.' });
+      setFeedback({ type: 'error', text: 'Failed to delete account.' });
     }
   };
 
@@ -385,7 +385,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
     if (isActionPending || vpnState === 'connecting' || vpnState === 'connected') return;
     setIsActionPending(true);
     setVpnState('connecting');
-    setLogs(`[${new Date().toLocaleTimeString()}] Khởi tạo tiến trình OpenVPN với hồ sơ [${selectedProfile}] cho tài khoản [${username}]...\n`);
+    setLogs(`[${new Date().toLocaleTimeString()}] Starting OpenVPN with profile [${selectedProfile}] for [${username}]...\n`);
 
     try {
       const selectedCfgObj = configs.find(c => c.name === selectedProfile || c.path === selectedProfile);
@@ -405,7 +405,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
 
       if (res.ok) {
         setVpnState('connecting');
-        setLogs(prev => prev + `[${new Date().toLocaleTimeString()}] Tiến trình OpenVPN đã kích hoạt. Đang lắng nghe nhật ký...\n`);
+        setLogs(prev => prev + `[${new Date().toLocaleTimeString()}] OpenVPN started. Listening for logs...\n`);
         fetchDiagnostics();
       } else {
         let errText = '';
@@ -416,7 +416,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
           errText = await res.text();
         }
         setVpnState('disconnected');
-        setLogs(prev => prev + `[Lỗi] Kết nối thất bại: ${errText}\n`);
+        setLogs(prev => prev + `[Error] Connection failed: ${errText}\n`);
       }
     } catch (err: any) {
       setTimeout(async () => {
@@ -426,7 +426,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
             const st = await checkRes.json();
             if (st && (st.status === 'connecting' || st.status === 'connected')) {
               setVpnState(st.status);
-              setLogs(prev => prev + `[${new Date().toLocaleTimeString()}] Trạng thái VPN: ${st.status}\n`);
+              setLogs(prev => prev + `[${new Date().toLocaleTimeString()}] VPN status: ${st.status}\n`);
               return;
             }
           }
@@ -434,7 +434,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
           // ignore
         }
         setVpnState('disconnected');
-        setLogs(prev => prev + `[Lỗi] ${err.message || 'Không thể thực thi kết nối VPN.'}\n`);
+        setLogs(prev => prev + `[Error] ${err.message || 'Unable to execute VPN connection.'}\n`);
       }, 1500);
     } finally {
       setIsActionPending(false);
@@ -449,7 +449,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
       setVpnState('disconnected');
       setAssignedIp('');
       setAssignedInterface('');
-      setLogs(prev => prev + `\n[${new Date().toLocaleTimeString()}] Đã ngắt kết nối VPN.\n`);
+      setLogs(prev => prev + `\n[${new Date().toLocaleTimeString()}] VPN disconnected.\n`);
       fetchDiagnostics();
     } catch {
       setVpnState('disconnected');
@@ -479,10 +479,10 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
             </div>
             <div>
               <h2 className="text-sm font-semibold text-[var(--text-main)]">
-                Quản lý kết nối VPN
+                VPN Control
               </h2>
               <p className="text-xs text-[var(--text-dim)]">
-                Cấu hình OpenVPN, tài khoản xác thực và giám sát tiến trình
+                Manage OpenVPN connections, credentials, and processes
               </p>
             </div>
           </div>
@@ -490,7 +490,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label="Close"
             className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -503,8 +503,8 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
             <div className="flex items-center gap-2.5 font-medium">
               <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
               <span>
-                <strong className="text-rose-300">Cảnh báo xung đột tiến trình:</strong> Phát hiện{' '}
-                <strong className="text-[var(--text-main)]">{processCount} tiến trình OpenVPN</strong> đang chạy đồng thời.
+                <strong className="text-rose-300">Process Conflict:</strong> Detected{' '}
+                <strong className="text-[var(--text-main)]">{processCount} OpenVPN processes</strong> running concurrently.
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -516,14 +516,14 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                     disabled={isKilling}
                     className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer transition text-xs"
                   >
-                    {isKilling ? 'Đang dừng...' : 'Xác nhận dừng'}
+                    {isKilling ? 'Stopping...' : 'Confirm Kill'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmAction(null)}
                     className="px-2.5 py-1.5 border border-[var(--border)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-dim)] rounded-md cursor-pointer transition text-xs"
                   >
-                    Hủy
+                    Cancel
                   </button>
                 </>
               ) : (
@@ -533,7 +533,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                   disabled={isKilling}
                   className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md flex items-center gap-1.5 cursor-pointer transition text-xs"
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> Dừng toàn bộ
+                  <Trash2 className="w-3.5 h-3.5" /> Kill All
                 </button>
               )}
             </div>
@@ -561,7 +561,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
               type="button"
               onClick={() => setFeedback(null)}
               className="p-0.5 hover:opacity-75 cursor-pointer"
-              aria-label="Ẩn thông báo"
+              aria-label="Dismiss"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -575,12 +575,12 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
             {/* Section 1: OVPN Configuration */}
             <div className="p-4 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] space-y-3.5">
               <div className="text-[11px] font-semibold text-[var(--text-dim)] uppercase tracking-wider">
-                Cấu hình OVPN
+                OVPN Configuration
               </div>
 
               <div>
                 <label className="text-xs font-medium text-[var(--text-dim)] block mb-1.5">
-                  Thư mục cấu hình
+                  Config Directory
                 </label>
                 <input
                   type="text"
@@ -593,7 +593,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
 
               <div>
                 <label className="text-xs font-medium text-[var(--text-dim)] block mb-1.5">
-                  Hồ sơ OVPN
+                  OVPN Profile
                 </label>
                 <div className="flex gap-2">
                   <select
@@ -606,14 +606,14 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                         <option key={cfg.name} value={cfg.name}>{cfg.name}</option>
                       ))
                     ) : (
-                      <option value="">Không tìm thấy tệp cấu hình</option>
+                      <option value="">No profiles found</option>
                     )}
                   </select>
                   <button
                     type="button"
                     onClick={loadVPNData}
                     className="w-9 h-9 flex items-center justify-center border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] rounded-md cursor-pointer transition shrink-0"
-                    title="Quét lại danh sách hồ sơ"
+                    title="Rescan profiles"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-[var(--text-dim)]" />
                   </button>
@@ -625,16 +625,16 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
             <div className="p-4 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] space-y-3.5 flex-1">
               <div className="flex justify-between items-center">
                 <span className="text-[11px] font-semibold text-[var(--text-dim)] uppercase tracking-wider">
-                  Thông tin xác thực
+                  Credentials
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={openSaveAccountPrompt}
                     className="h-7 px-2.5 text-[11px] font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-main)] rounded-md flex items-center gap-1.5 cursor-pointer transition"
-                    title="Lưu tài khoản vào danh sách"
+                    title="Save account"
                   >
-                    <Save className="w-3 h-3" /> Lưu
+                    <Save className="w-3 h-3" /> Save
                   </button>
                   {selectedAccountId && (
                     confirmAction === 'deleteAccount' ? (
@@ -644,14 +644,14 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                           onClick={handleDeleteAccount}
                           className="h-7 px-2.5 text-[11px] font-medium bg-rose-600 hover:bg-rose-500 text-white rounded-md cursor-pointer transition"
                         >
-                          Xác nhận xóa
+                          Confirm Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmAction(null)}
                           className="h-7 px-2 text-[11px] border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-dim)] rounded-md cursor-pointer transition"
                         >
-                          Hủy
+                          Cancel
                         </button>
                       </div>
                     ) : (
@@ -659,9 +659,9 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                         type="button"
                         onClick={handleDeleteAccount}
                         className="h-7 px-2.5 text-[11px] font-medium bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 rounded-md flex items-center gap-1.5 cursor-pointer transition"
-                        title="Xóa tài khoản đã chọn"
+                        title="Delete selected account"
                       >
-                        <Trash2 className="w-3 h-3" /> Xóa
+                        <Trash2 className="w-3 h-3" /> Delete
                       </button>
                     )
                   )}
@@ -677,7 +677,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                     type="text"
                     value={accountLabelInput}
                     onChange={(e) => setAccountLabelInput(e.target.value)}
-                    placeholder="Tên gợi nhớ, ví dụ: VPN Dev"
+                    placeholder="Account label, e.g. VPN Dev"
                     autoFocus
                     className="flex-1 h-8 text-xs px-2.5 bg-[var(--bg-card)] border border-[var(--border)] rounded text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)]"
                   />
@@ -685,28 +685,28 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                     type="submit"
                     className="h-8 px-3 text-xs font-medium rounded bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] cursor-pointer transition"
                   >
-                    Xác nhận
+                    Confirm
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsSavingPromptOpen(false)}
                     className="h-8 px-2.5 text-xs rounded border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
                   >
-                    Hủy
+                    Cancel
                   </button>
                 </form>
               )}
 
               <div>
                 <label className="text-xs font-medium text-[var(--text-dim)] block mb-1.5">
-                  Tài khoản đã lưu
+                  Saved Account
                 </label>
                 <select
                   value={selectedAccountId}
                   onChange={(e) => handleAccountSelect(e.target.value)}
                   className="w-full h-9 text-xs px-3 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] font-medium focus:outline-none focus:border-[var(--border-strong)] cursor-pointer transition"
                 >
-                  <option value="">Nhập thủ công</option>
+                  <option value="">Manual input</option>
                   {accounts.map(acc => (
                     <option key={acc.id} value={acc.id}>
                       {acc.label && acc.label !== acc.username
@@ -720,33 +720,33 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium text-[var(--text-dim)] block mb-1.5">
-                    Tên đăng nhập
+                    Username
                   </label>
                   <input
                     type="text"
                     value={username}
                     onChange={(e) => handleUsernameChange(e.target.value)}
-                    placeholder="Nhập tên đăng nhập"
+                    placeholder="Enter username"
                     className="w-full h-9 text-xs px-3 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)] transition"
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-[var(--text-dim)] block mb-1.5">
-                    Mật khẩu
+                    Password
                   </label>
                   <div className="relative flex items-center">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => handlePasswordChange(e.target.value)}
-                      placeholder="Nhập mật khẩu"
+                      placeholder="Enter password"
                       className="w-full h-9 text-xs px-3 pr-9 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)] transition"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(prev => !prev)}
-                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                       className="absolute right-2 text-[var(--text-dim)] hover:text-[var(--text-main)] p-1 cursor-pointer transition"
                     >
                       {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -762,7 +762,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                   onChange={(e) => setSaveCreds(e.target.checked)}
                   className="rounded border-[var(--border)] bg-[var(--bg-elevated)] accent-[var(--accent)] cursor-pointer"
                 />
-                <span>Lưu thông tin đăng nhập</span>
+                <span>Save credentials</span>
               </label>
             </div>
 
@@ -775,7 +775,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                 className="flex-1 h-10 text-xs font-semibold rounded-md bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] text-[var(--btn-primary-text)] flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition"
               >
                 <Zap className="w-3.5 h-3.5" />
-                {vpnState === 'connecting' ? 'Đang kết nối...' : 'Kết nối'}
+                {vpnState === 'connecting' ? 'Connecting...' : 'Connect'}
               </button>
               <button
                 type="button"
@@ -784,7 +784,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                 className="flex-1 h-10 text-xs font-semibold rounded-md border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition"
               >
                 <Power className="w-3.5 h-3.5" />
-                Ngắt kết nối
+                Disconnect
               </button>
               {confirmAction === 'killall' ? (
                 <button
@@ -794,7 +794,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                   className="px-3.5 h-10 text-xs font-semibold rounded-md bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  {isKilling ? 'Đang dọn...' : 'Xác nhận dọn'}
+                  {isKilling ? 'Stopping...' : 'Confirm Clean'}
                 </button>
               ) : (
                 <button
@@ -802,10 +802,10 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                   onClick={handleKillAll}
                   disabled={isKilling}
                   className="px-3.5 h-10 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-main)] flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
-                  title="Dừng toàn bộ tiến trình OpenVPN đang chạy"
+                  title="Stop all running OpenVPN processes"
                 >
                   <Trash2 className="w-3.5 h-3.5 text-[var(--text-dim)]" />
-                  Dọn tiến trình
+                  Clean Processes
                 </button>
               )}
             </div>
@@ -818,7 +818,7 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
               {/* Card 1: VPN State */}
               <div className="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
                 <div className="text-[11px] font-medium text-[var(--text-dim)] uppercase tracking-wider">
-                  Trạng thái VPN
+                  VPN Status
                 </div>
                 <div className="flex items-center gap-2 mt-2">
                   <span
@@ -840,14 +840,14 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                     }`}
                   >
                     {vpnState === 'connected'
-                      ? 'Đã kết nối'
+                      ? 'Connected'
                       : vpnState === 'connecting'
-                      ? 'Đang kết nối...'
-                      : 'Đã ngắt'}
+                      ? 'Connecting...'
+                      : 'Disconnected'}
                   </span>
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
-                  {vpnState === 'connected' ? 'Tunnel đang hoạt động' : 'Sẵn sàng kết nối'}
+                  {vpnState === 'connected' ? 'Tunnel active' : 'Ready to connect'}
                 </div>
               </div>
 
@@ -855,13 +855,13 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
               <div className="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-[var(--text-dim)] uppercase tracking-wider">
-                    Tiến trình
+                    Processes
                   </span>
                   <button
                     type="button"
                     onClick={fetchDiagnostics}
                     className="p-1 rounded hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
-                    title="Quét lại tiến trình"
+                    title="Rescan processes"
                   >
                     <RefreshCw className="w-3 h-3" />
                   </button>
@@ -883,45 +883,45 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                         : 'text-[var(--text-dim)]'
                     }`}
                   >
-                    {processCount} tiến trình
+                    {processCount} {processCount === 1 ? 'process' : 'processes'}
                   </span>
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
-                  {processCount > 1 ? 'Phát hiện xung đột tiến trình' : 'Không có xung đột'}
+                  {processCount > 1 ? 'Conflict detected' : 'No conflicts'}
                 </div>
               </div>
 
               {/* Card 3: Assigned IP */}
               <div className="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
                 <div className="text-[11px] font-medium text-[var(--text-dim)] uppercase tracking-wider">
-                  IP Tunnel
+                  Tunnel IP
                 </div>
                 <div
                   className={`font-semibold text-xs mt-2 truncate ${
                     resolvedIp ? 'font-mono text-[var(--text-main)]' : 'text-[var(--text-dim)]'
                   }`}
                 >
-                  {resolvedIp || 'Chưa cấp'}
+                  {resolvedIp || 'Unassigned'}
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
-                  {assignedIp ? 'Đã định tuyến WAN' : 'Chưa có địa chỉ IP'}
+                  {assignedIp ? 'WAN routed' : 'No IP assigned'}
                 </div>
               </div>
 
               {/* Card 4: Network Interface */}
               <div className="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
                 <div className="text-[11px] font-medium text-[var(--text-dim)] uppercase tracking-wider">
-                  Giao diện mạng
+                  Network Interface
                 </div>
                 <div
                   className={`font-semibold text-xs mt-2 truncate ${
                     resolvedInterface ? 'font-mono text-[var(--text-main)]' : 'text-[var(--text-dim)]'
                   }`}
                 >
-                  {resolvedInterface || 'Chưa gán'}
+                  {resolvedInterface || 'Unassigned'}
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
-                  {vpnState === 'connected' ? 'Tunnel TUN/TAP' : 'Chưa mở giao diện'}
+                  {vpnState === 'connected' ? 'TUN/TAP tunnel' : 'No interface open'}
                 </div>
               </div>
             </div>
@@ -935,14 +935,14 @@ export const VPNModal: React.FC<VPNModalProps> = ({ isOpen, onClose, onStateChan
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setLogs(`[${new Date().toLocaleTimeString()}] Đã xóa nhật ký.\n`)}
+                    onClick={() => setLogs(`[${new Date().toLocaleTimeString()}] Logs cleared.\n`)}
                     className="text-[11px] text-[var(--text-dim)] hover:text-[var(--text-main)] px-2 py-0.5 rounded hover:bg-[var(--bg-hover)] transition cursor-pointer"
                   >
-                    Xóa nhật ký
+                    Clear
                   </button>
                   <div className="flex items-center gap-1.5">
                     <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Trực tiếp</span>
+                    <span>Live</span>
                   </div>
                 </div>
               </div>
