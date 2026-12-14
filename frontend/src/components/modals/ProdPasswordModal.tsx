@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Key } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 
 interface ProdPasswordModalProps {
   isOpen: boolean;
@@ -39,7 +39,7 @@ export const ProdPasswordModal: React.FC<ProdPasswordModalProps> = ({
         </div>
 
         <p className="text-xs text-[var(--text-dim)] leading-relaxed">
-          You are triggering a sensitive operation on <strong className="text-rose-400">PRODUCTION ({targetAction})</strong>. Please verify your administrative password to proceed.
+          You are triggering a sensitive operation on <strong className="text-rose-400">PRODUCTION — {targetAction}</strong>. Please verify your administrative password to proceed.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -51,7 +51,7 @@ export const ProdPasswordModal: React.FC<ProdPasswordModalProps> = ({
               onChange={e => setPassword(e.target.value)}
               placeholder="Enter master production password"
               autoFocus
-              className="w-full text-xs py-2 px-3 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-white focus:outline-none focus:border-[var(--border-strong)] font-mono"
+              className="w-full text-xs py-2 px-3 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md text-[var(--text-main)] focus:outline-none focus:border-[var(--border-strong)] font-mono"
             />
             {error && <div className="text-[11px] text-rose-400 font-medium mt-1">{error}</div>}
           </div>
@@ -60,7 +60,7 @@ export const ProdPasswordModal: React.FC<ProdPasswordModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-white cursor-pointer transition"
+              className="flex-1 py-2 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
             >
               Cancel
             </button>

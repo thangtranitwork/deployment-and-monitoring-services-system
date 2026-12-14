@@ -1,25 +1,50 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { BackgroundCanvas } from './components/BackgroundCanvas';
 import { HeaderBar } from './components/HeaderBar';
 import { ServiceSidebar } from './components/ServiceSidebar';
 import { DeploymentPanel } from './components/DeploymentPanel';
 import { TerminalView } from './components/TerminalView';
-import { GlobalSettingsModal } from './components/modals/GlobalSettingsModal';
-import { MultiDeployModal } from './components/modals/MultiDeployModal';
-import { CompareModal } from './components/modals/CompareModal';
-import { GitModal } from './components/modals/GitModal';
-import { VPNModal } from './components/modals/VPNModal';
-import { HealthMonitorModal } from './components/modals/HealthMonitorModal';
-import { ProdPasswordModal } from './components/modals/ProdPasswordModal';
-import { ShortcutsModal } from './components/modals/ShortcutsModal';
-import { MultiWebviewLogsModal } from './components/modals/MultiWebviewLogsModal';
-import { ToolsPage } from './pages/ToolsPage';
-import { WebviewLogsPage } from './pages/WebviewLogsPage';
 import { CyberLoader } from './components/CyberLoader';
-import { BunnyMascot } from './components/BunnyMascot';
 import { Service, Settings } from './types';
 import { UIIntentAction } from './utils/uiIntentResolver';
+
+const GlobalSettingsModal = lazy(() =>
+  import('./components/modals/GlobalSettingsModal').then(m => ({ default: m.GlobalSettingsModal }))
+);
+const MultiDeployModal = lazy(() =>
+  import('./components/modals/MultiDeployModal').then(m => ({ default: m.MultiDeployModal }))
+);
+const CompareModal = lazy(() =>
+  import('./components/modals/CompareModal').then(m => ({ default: m.CompareModal }))
+);
+const GitModal = lazy(() =>
+  import('./components/modals/GitModal').then(m => ({ default: m.GitModal }))
+);
+const VPNModal = lazy(() =>
+  import('./components/modals/VPNModal').then(m => ({ default: m.VPNModal }))
+);
+const HealthMonitorModal = lazy(() =>
+  import('./components/modals/HealthMonitorModal').then(m => ({ default: m.HealthMonitorModal }))
+);
+const ProdPasswordModal = lazy(() =>
+  import('./components/modals/ProdPasswordModal').then(m => ({ default: m.ProdPasswordModal }))
+);
+const ShortcutsModal = lazy(() =>
+  import('./components/modals/ShortcutsModal').then(m => ({ default: m.ShortcutsModal }))
+);
+const MultiWebviewLogsModal = lazy(() =>
+  import('./components/modals/MultiWebviewLogsModal').then(m => ({ default: m.MultiWebviewLogsModal }))
+);
+const ToolsPage = lazy(() =>
+  import('./pages/ToolsPage').then(m => ({ default: m.ToolsPage }))
+);
+const WebviewLogsPage = lazy(() =>
+  import('./pages/WebviewLogsPage').then(m => ({ default: m.WebviewLogsPage }))
+);
+const BunnyMascot = lazy(() =>
+  import('./components/BunnyMascot').then(m => ({ default: m.BunnyMascot }))
+);
 
 export const App: React.FC = () => {
   const navigate = useNavigate();
@@ -499,71 +524,10 @@ export const App: React.FC = () => {
     executeRealDeploy(pendingDeployMsg, password);
   };
 
-  const handleTriggerMultiDeploy = async (selectedNames: string[], env: string, msg: string, gitResetMode: string = 'none') => {
-    console.log('🚀 [App] handleTriggerMultiDeploy EXECUTING for services:', { selectedNames, env, msg, gitResetMode });
-    setTerminalTab('deploy');
+  const handleTriggerMultiDeploy = (selectedNames: string[], env: string, _msg: string, gitResetMode: string = 'none') => {
+    console.log('🚀 [App] Multi-deploy initiated for services:', { selectedNames, env, gitResetMode });
     setActiveDeployServices(selectedNames);
-    setIsDeploying(true);
-    setDeployLogs(prev => prev + `⚡ [${new Date().toLocaleTimeString()}] Multi-deploy initiated for (${selectedNames.length}) services on ${env} (Git Mode: ${gitResetMode})...\nBatch Services: ${selectedNames.join(', ')}\n\n`);
-
-    for (let i = 0; i < selectedNames.length; i++) {
-      const name = selectedNames[i];
-      console.log(`🚀 [App] Deploying batch service (${i + 1}/${selectedNames.length}): ${name}...`);
-      setDeployLogs(prev => prev + `----------------------------------------\n🚀 [${i + 1}/${selectedNames.length}] Starting deployment for [${name}] on ${env}...\n----------------------------------------\n`);
-
-      try {
-        const res = await fetch('/api/deploy', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            service: name,
-            env: env,
-            message: msg || `Multi-deploy: ${name}`,
-            git_reset_mode: gitResetMode,
-            workspace_id: activeWorkspaceId
-          })
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          setDeployLogs(prev => prev + `❌ [${name}] Deployment failed: ${errText}\n\n`);
-          continue;
-        }
-
-        if (!res.body) {
-          setDeployLogs(prev => prev + `❌ [${name}] Stream unreadable.\n\n`);
-          continue;
-        }
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          const chunk = decoder.decode(value, { stream: true });
-          const events = chunk.split('\n\n');
-          for (const event of events) {
-            const trimmed = event.trimStart();
-            if (trimmed.startsWith('data: ')) {
-              const content = trimmed.slice(6);
-              if (content.trim() === '[EOF]') {
-                setDeployLogs(prev => prev + `✅ [${name}] Deployed successfully!\n\n`);
-              } else {
-                setDeployLogs(prev => prev + `[${name}] ${content}\n`);
-              }
-            }
-          }
-        }
-      } catch (err: any) {
-        console.error(`🚀 [App] Multi-deploy error for ${name}:`, err);
-        setDeployLogs(prev => prev + `❌ [${name}] Network error: ${err.message || 'Failed'}\n\n`);
-      }
-    }
-
-    setIsDeploying(false);
-    fetchServicesForWorkspace();
-    console.log('🚀 [App] Multi-deploy batch COMPLETED for all services!');
+    setDeployLogs(prev => prev + `⚡ [${new Date().toLocaleTimeString()}] Multi-deploy initiated for (${selectedNames.length}) services on ${env} (Git Mode: ${gitResetMode}): ${selectedNames.join(', ')}\n`);
   };
 
   const handleExecuteVoiceUIIntent = (intent: UIIntentAction) => {
@@ -592,8 +556,6 @@ export const App: React.FC = () => {
           setActiveDeployServices(intent.services);
           setMultiDeployInitialServices(intent.services);
           setMultiDeployAutoStart(true);
-          console.log('🖥️ [App] Triggering handleTriggerMultiDeploy for batch services...');
-          handleTriggerMultiDeploy(intent.services, intent.environment || currentEnv, `Voice Multi-Deploy: ${intent.services.join(', ')}`);
         }
         setIsMultiDeployOpen(true);
         break;
@@ -672,7 +634,6 @@ export const App: React.FC = () => {
   };
 
   const handleOpenLogs = () => {
-    setTerminalTab('deploy');
     if (selectedService) {
       handleOpenSingleWebviewLog(selectedService.name);
     } else {
@@ -688,6 +649,7 @@ export const App: React.FC = () => {
 
   return (
     <>
+      <Suspense fallback={<div className="w-screen h-screen bg-[var(--bg-body)] flex items-center justify-center text-xs text-[var(--text-dim)] font-mono">Loading...</div>}>
       <Routes>
         {/* Route 1: Dedicated React SPA Tools Page */}
         <Route
@@ -770,81 +732,101 @@ export const App: React.FC = () => {
             </div>
 
             {/* Modals */}
-            <GlobalSettingsModal
-              isOpen={isSettingsOpen}
-              onClose={() => setIsSettingsOpen(false)}
-              settings={settings}
-              onSaveSettings={handleSaveSettings}
-            />
+            <Suspense fallback={null}>
+              {isSettingsOpen && (
+                <GlobalSettingsModal
+                  isOpen={isSettingsOpen}
+                  onClose={() => setIsSettingsOpen(false)}
+                  settings={settings}
+                  onSaveSettings={handleSaveSettings}
+                />
+              )}
 
-            <MultiDeployModal
-              isOpen={isMultiDeployOpen}
-              onClose={() => {
-                setIsMultiDeployOpen(false);
-                setMultiDeployAutoStart(false);
-                setMultiDeployInitialServices([]);
-                fetchServicesForWorkspace();
-              }}
-              services={services}
-              onTriggerMultiDeploy={handleTriggerMultiDeploy}
-              activeWorkspaceId={activeWorkspaceId}
-              onDeployComplete={fetchServicesForWorkspace}
-              initialSelectedServices={multiDeployInitialServices}
-              autoStart={multiDeployAutoStart}
-            />
+              {isMultiDeployOpen && (
+                <MultiDeployModal
+                  isOpen={isMultiDeployOpen}
+                  onClose={() => {
+                    setIsMultiDeployOpen(false);
+                    setMultiDeployAutoStart(false);
+                    setMultiDeployInitialServices([]);
+                    fetchServicesForWorkspace();
+                  }}
+                  services={services}
+                  onTriggerMultiDeploy={handleTriggerMultiDeploy}
+                  activeWorkspaceId={activeWorkspaceId}
+                  onDeployComplete={fetchServicesForWorkspace}
+                  initialSelectedServices={multiDeployInitialServices}
+                  autoStart={multiDeployAutoStart}
+                />
+              )}
 
-            <CompareModal
-              isOpen={isCompareOpen}
-              onClose={() => setIsCompareOpen(false)}
-              onOpenMultiDeploy={() => setIsMultiDeployOpen(true)}
-              services={services}
-            />
+              {isCompareOpen && (
+                <CompareModal
+                  isOpen={isCompareOpen}
+                  onClose={() => setIsCompareOpen(false)}
+                  onOpenMultiDeploy={() => setIsMultiDeployOpen(true)}
+                  services={services}
+                />
+              )}
 
-            <GitModal
-              isOpen={isGitOpen}
-              onClose={() => setIsGitOpen(false)}
-              selectedService={selectedService}
-              services={services}
-              onSelectService={setSelectedService}
-            />
+              {isGitOpen && (
+                <GitModal
+                  isOpen={isGitOpen}
+                  onClose={() => setIsGitOpen(false)}
+                  selectedService={selectedService}
+                  services={services}
+                  onSelectService={setSelectedService}
+                />
+              )}
 
-            <VPNModal
-              isOpen={isVPNOpen}
-              onClose={() => setIsVPNOpen(false)}
-              onStateChange={setVpnState}
-            />
+              {isVPNOpen && (
+                <VPNModal
+                  isOpen={isVPNOpen}
+                  onClose={() => setIsVPNOpen(false)}
+                  onStateChange={setVpnState}
+                />
+              )}
 
-            <HealthMonitorModal
-              isOpen={isHealthOpen}
-              onClose={() => setIsHealthOpen(false)}
-              devAgentUrl={resolvedDevAgentUrl}
-              stgAgentUrl={resolvedStgAgentUrl}
-              prodAgentUrl={resolvedProdAgentUrl}
-            />
+              {isHealthOpen && (
+                <HealthMonitorModal
+                  isOpen={isHealthOpen}
+                  onClose={() => setIsHealthOpen(false)}
+                  devAgentUrl={resolvedDevAgentUrl}
+                  stgAgentUrl={resolvedStgAgentUrl}
+                  prodAgentUrl={resolvedProdAgentUrl}
+                />
+              )}
 
-            <ShortcutsModal
-              isOpen={isShortcutsOpen}
-              onClose={() => setIsShortcutsOpen(false)}
-            />
+              {isShortcutsOpen && (
+                <ShortcutsModal
+                  isOpen={isShortcutsOpen}
+                  onClose={() => setIsShortcutsOpen(false)}
+                />
+              )}
 
-            <ProdPasswordModal
-              isOpen={isProdPassOpen}
-              onClose={() => setIsProdPassOpen(false)}
-              onConfirm={handleConfirmProdPassword}
-              targetAction={selectedService?.name || 'Service'}
-            />
+              {isProdPassOpen && (
+                <ProdPasswordModal
+                  isOpen={isProdPassOpen}
+                  onClose={() => setIsProdPassOpen(false)}
+                  onConfirm={handleConfirmProdPassword}
+                  targetAction={selectedService?.name || 'Service'}
+                />
+              )}
 
-            <MultiWebviewLogsModal
-              isOpen={isMultiWebviewLogsOpen}
-              onClose={() => setIsMultiWebviewLogsOpen(false)}
-              services={services}
-              currentEnv={currentEnv}
-              devAgentUrl={resolvedDevAgentUrl}
-              stgAgentUrl={resolvedStgAgentUrl}
-              prodAgentUrl={resolvedProdAgentUrl}
-              initialFocusService={webviewFocusService}
-              targetServiceNames={multiWebviewTargetServices}
-            />
+              {isMultiWebviewLogsOpen && (
+                <MultiWebviewLogsModal
+                  isOpen={isMultiWebviewLogsOpen}
+                  onClose={() => setIsMultiWebviewLogsOpen(false)}
+                  services={services}
+                  currentEnv={currentEnv}
+                  devAgentUrl={resolvedDevAgentUrl}
+                  stgAgentUrl={resolvedStgAgentUrl}
+                  prodAgentUrl={resolvedProdAgentUrl}
+                  initialFocusService={webviewFocusService}
+                  targetServiceNames={multiWebviewTargetServices}
+                />
+              )}
+            </Suspense>
 
             {(isInitialLoading || isSwitchingWorkspace) && (
               <CyberLoader
@@ -858,13 +840,16 @@ export const App: React.FC = () => {
         }
       />
     </Routes>
-    <BunnyMascot
+    </Suspense>
+    <Suspense fallback={null}>
+      <BunnyMascot
       isDeploying={isDeploying}
       selectedService={selectedService?.name}
       activeDeployServices={activeDeployServices}
       onOpenMultiDeploy={() => setIsMultiDeployOpen(true)}
       onExecuteUIIntent={handleExecuteVoiceUIIntent}
-    />
+      />
+    </Suspense>
   </>
 );
 };

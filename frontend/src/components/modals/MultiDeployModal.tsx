@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { CheckSquare, Trash2, Play, RefreshCw, Search, Sparkles, ArrowLeft, ArrowRight, Layers, ShieldAlert } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { CheckSquare, Trash2, Play, RefreshCw, Search, Sparkles, ArrowLeft, ArrowRight, Layers, ShieldAlert, X } from 'lucide-react';
 import { Service } from '../../types';
+import { ProdPasswordModal } from './ProdPasswordModal';
 
 interface MultiDeployModalProps {
   isOpen: boolean;
@@ -35,62 +36,53 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
   const [deployingServices, setDeployingServices] = useState<string[]>([]);
   const [serviceLogs, setServiceLogs] = useState<Record<string, { status: 'pending' | 'deploying' | 'success' | 'failed'; log: string }>>({});
 
-  // Reset to Selection View whenever modal opens
+  // Production password gate state
+  const [isProdPassOpen, setIsProdPassOpen] = useState<boolean>(false);
+  const [prodPassword, setProdPassword] = useState<string>('');
+  const [pendingProdBatch, setPendingProdBatch] = useState<{ services: string[]; env: string; msg: string; resetMode: string; isRetry?: boolean } | null>(null);
+
+  const servicesRef = useRef<Service[]>(services);
   useEffect(() => {
-    if (isOpen) {
-      if (initialSelectedServices && initialSelectedServices.length > 0 && autoStart) {
-        console.log('🚀 [MultiDeployModal] Auto-Start triggered with 5-worker pool for:', initialSelectedServices);
-        setSelectedServices(initialSelectedServices);
-        setDeployingServices(initialSelectedServices);
-        const initialLogs: Record<string, { status: 'pending' | 'deploying' | 'success' | 'failed'; log: string }> = {};
-        initialSelectedServices.forEach(name => {
-          initialLogs[name] = {
-            status: 'pending',
-            log: `⏳ [${new Date().toLocaleTimeString()}] Batch Queued [${name}] — Waiting for build worker...\n`
-          };
-        });
-        setServiceLogs(initialLogs);
-        setShowConsoleGrid(true);
+    servicesRef.current = services;
+  }, [services]);
 
-        runBatchDeployWithWorkerLimit(initialSelectedServices, targetEnv, deployMsg, gitResetMode);
-      } else {
-        setShowConsoleGrid(false);
-      }
-    }
-  }, [isOpen, initialSelectedServices, autoStart]);
-
-  // Load workspace-isolated selection and environment
+  // Initialize selection/env from localStorage and handle Auto-Start atomically when modal opens
   useEffect(() => {
     if (!isOpen) return;
+
     const selectedKey = activeWorkspaceId ? `ids_multi_deploy_selected_${activeWorkspaceId}` : 'ids_multi_deploy_selected';
     const envKey = activeWorkspaceId ? `ids_multi_deploy_env_${activeWorkspaceId}` : 'ids_multi_deploy_env';
 
     const savedEnv = localStorage.getItem(envKey);
-    if (savedEnv) {
-      setTargetEnv(savedEnv);
-    }
+    const resolvedEnv = savedEnv || 'Development';
+    setTargetEnv(resolvedEnv);
 
+    const savedMode = localStorage.getItem('lastGitResetMode');
+    const resolvedMode = savedMode || 'none';
+    setGitResetMode(resolvedMode);
+
+    let resolvedSelected: string[] = [];
     const saved = localStorage.getItem(selectedKey);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          // Only select services that exist in the current workspace
-          const valid = parsed.filter(name => services.some(s => s.name === name));
-          setSelectedServices(valid);
-          return;
+          resolvedSelected = parsed.filter(name => servicesRef.current.some(s => s.name === name));
         }
-      } catch (e) {
+      } catch {
         // ignore
       }
     }
-    setSelectedServices([]);
 
-    const savedMode = localStorage.getItem('lastGitResetMode');
-    if (savedMode) {
-      setGitResetMode(savedMode);
+    if (initialSelectedServices && initialSelectedServices.length > 0 && autoStart) {
+      console.log('🚀 [MultiDeployModal] Auto-Start triggered with 5-worker pool for:', initialSelectedServices, 'env:', resolvedEnv);
+      setSelectedServices(initialSelectedServices);
+      startBatchExecution(initialSelectedServices, resolvedEnv, deployMsg, resolvedMode, prodPassword);
+    } else {
+      setSelectedServices(resolvedSelected);
+      setShowConsoleGrid(false);
     }
-  }, [activeWorkspaceId, isOpen, services]);
+  }, [isOpen, activeWorkspaceId, initialSelectedServices, autoStart]);
 
   const handleTargetEnvChange = (env: string) => {
     setTargetEnv(env);
@@ -173,12 +165,68 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
     localStorage.setItem('lastGitResetMode', nextMode);
   };
 
+  const isDeployErrorLog = (content: string) =>
+    content.includes('[ERROR]') ||
+    content.includes('Aborting') ||
+    content.includes('[STATUS] Failed') ||
+    content.includes('[Deploy FAILED') ||
+    content.includes('[Deploy error') ||
+    content.includes('❌');
+
+  const startBatchExecution = (
+    serviceList: string[],
+    env: string,
+    msg: string,
+    resetMode: string,
+    password?: string,
+    isRetry: boolean = false
+  ) => {
+    const isNoDeploy = resetMode === 'reset_staging_no_deploy' || resetMode === 'reset_main_no_deploy';
+    if (env === 'Production' && !isNoDeploy && !password) {
+      setPendingProdBatch({ services: serviceList, env, msg, resetMode, isRetry });
+      setIsProdPassOpen(true);
+      return;
+    }
+
+    if (!isRetry) {
+      setDeployingServices(serviceList);
+      const initialLogs: Record<string, { status: 'pending' | 'deploying' | 'success' | 'failed'; log: string }> = {};
+      serviceList.forEach(name => {
+        initialLogs[name] = {
+          status: 'pending',
+          log: `⏳ [${new Date().toLocaleTimeString()}] Queued [${name}] (Git Mode: ${resetMode}) — Waiting for build worker...\n`
+        };
+      });
+      setServiceLogs(initialLogs);
+      setShowConsoleGrid(true);
+
+      if (onTriggerMultiDeploy) {
+        onTriggerMultiDeploy(serviceList, env, msg, resetMode);
+      }
+    } else {
+      serviceList.forEach(name => {
+        setServiceLogs(prev => ({
+          ...prev,
+          [name]: {
+            status: 'pending',
+            log: `[QUEUED] [${new Date().toLocaleTimeString()}] Re-queued [${name}] — Waiting for build worker...\n`
+          }
+        }));
+      });
+    }
+
+    runBatchDeployWithWorkerLimit(serviceList, env, msg, resetMode, password).then(() => {
+      onDeployComplete?.();
+    });
+  };
+
   // ── 5-Worker Concurrency Pool Handler ──────────────────────────────────
   const runBatchDeployWithWorkerLimit = async (
     serviceList: string[],
     env: string,
     message: string,
-    resetMode: string
+    resetMode: string,
+    password?: string
   ) => {
     if (serviceList.length === 0) return;
 
@@ -211,6 +259,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
             env,
             message,
             resetMode,
+            password,
             /* onVerificationStarted */ () => {
               releaseSlot();
             }
@@ -229,6 +278,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
     env: string,
     message: string,
     resetMode: string,
+    password?: string,
     onVerificationStarted?: () => void
   ) => {
     const isNoDeploy = resetMode === 'reset_staging_no_deploy' || resetMode === 'reset_main_no_deploy';
@@ -236,7 +286,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
       ...prev,
       [name]: {
         status: 'deploying',
-        log: `🚀 [${new Date().toLocaleTimeString()}] Starting ${isNoDeploy ? 'Git Reset' : 'deployment'} for [${name}] on ${env}...\n`
+        log: `[START] [${new Date().toLocaleTimeString()}] Starting ${isNoDeploy ? 'Git Reset' : 'deployment'} for [${name}] on ${env}...\n`
       }
     }));
 
@@ -248,6 +298,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
           service: name,
           env: env,
           message: message,
+          password: password || undefined,
           git_reset_mode: resetMode !== 'none' ? resetMode : undefined,
           reset_staging: resetMode === 'reset_staging_deploy',
           workspace_id: activeWorkspaceId
@@ -255,11 +306,12 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
       });
 
       if (res.status === 401) {
+        setProdPassword('');
         setServiceLogs(prev => ({
           ...prev,
           [name]: {
             status: 'failed',
-            log: (prev[name]?.log || '') + '\n❌ Access Denied: Invalid production password.\n'
+            log: (prev[name]?.log || '') + '\n[ERROR] Access Denied: Invalid production password.\n'
           }
         }));
         return;
@@ -271,7 +323,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
           ...prev,
           [name]: {
             status: 'failed',
-            log: (prev[name]?.log || '') + `\n❌ [Error]: ${errText || 'Action failed.'}\n`
+            log: (prev[name]?.log || '') + `\n[ERROR] ${errText || 'Action failed.'}\n`
           }
         }));
         return;
@@ -282,7 +334,7 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
           ...prev,
           [name]: {
             status: 'failed',
-            log: (prev[name]?.log || '') + '\n❌ Failed to read deployment stream.\n'
+            log: (prev[name]?.log || '') + '\n[ERROR] Failed to read deployment stream.\n'
           }
         }));
         return;
@@ -290,50 +342,58 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
+      let sseBuffer = '';
       let hasError = false;
+
+      const processEvent = (event: string) => {
+        const trimmed = event.trimStart();
+        if (!trimmed.startsWith('data: ')) return;
+        const content = trimmed.slice(6);
+        if (isDeployErrorLog(content)) {
+          hasError = true;
+        }
+
+        // If build finished & reached verification / healthcheck step, release build worker slot immediately
+        if (
+          content.includes('[Deploy script finished') ||
+          content.includes('[Verification]') ||
+          content.includes('Waiting 5 seconds')
+        ) {
+          if (onVerificationStarted) {
+            onVerificationStarted();
+          }
+        }
+
+        if (content.trim() !== '[EOF]') {
+          setServiceLogs(prev => ({
+            ...prev,
+            [name]: {
+              status: hasError ? 'failed' : 'deploying',
+              log: (prev[name]?.log || '') + content + '\n'
+            }
+          }));
+        }
+      };
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        const events = chunk.split('\n\n');
+        sseBuffer += decoder.decode(value, { stream: true });
+        const events = sseBuffer.split('\n\n');
+        sseBuffer = events.pop() || '';
         for (const event of events) {
-          const trimmed = event.trimStart();
-          if (trimmed.startsWith('data: ')) {
-            const content = trimmed.slice(6);
-            if (content.includes('❌') || content.includes('[ERROR]') || content.includes('Aborting')) {
-              hasError = true;
-            }
-
-            // If build finished & reached verification / healthcheck step, release build worker slot immediately
-            if (
-              content.includes('[Deploy script finished') ||
-              content.includes('[Verification]') ||
-              content.includes('Waiting 5 seconds')
-            ) {
-              if (onVerificationStarted) {
-                onVerificationStarted();
-              }
-            }
-
-            if (content.trim() !== '[EOF]') {
-              setServiceLogs(prev => ({
-                ...prev,
-                [name]: {
-                  status: hasError ? 'failed' : 'deploying',
-                  log: (prev[name]?.log || '') + content + '\n'
-                }
-              }));
-            }
-          }
+          processEvent(event);
         }
+      }
+      if (sseBuffer.trim()) {
+        processEvent(sseBuffer);
       }
 
       setServiceLogs(prev => ({
         ...prev,
         [name]: {
           status: hasError ? 'failed' : 'success',
-          log: (prev[name]?.log || '') + (hasError ? '\n❌ Finished with errors.' : '\n✅ Process completed successfully!')
+          log: (prev[name]?.log || '') + (hasError ? '\n[ERROR] Finished with errors.' : '\n[DONE] Process completed successfully!')
         }
       }));
     } catch (err: any) {
@@ -341,54 +401,35 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
         ...prev,
         [name]: {
           status: 'failed',
-          log: (prev[name]?.log || '') + `\n❌ Network Error: ${err.message || 'Request failed'}\n`
+          log: (prev[name]?.log || '') + `\n[ERROR] Network Error: ${err.message || 'Request failed'}\n`
         }
       }));
-    } finally {
-      onDeployComplete?.();
     }
   };
 
   const handleStartDeploy = () => {
     if (selectedServices.length === 0) return;
-    setDeployingServices(selectedServices);
-
-    const initialLogs: Record<string, { status: 'pending' | 'deploying' | 'success' | 'failed'; log: string }> = {};
-    selectedServices.forEach(name => {
-      initialLogs[name] = {
-        status: 'pending',
-        log: `⏳ [${new Date().toLocaleTimeString()}] Queued [${name}] (Git Mode: ${gitResetMode}) — Waiting for build worker...\n`
-      };
-    });
-    setServiceLogs(initialLogs);
-    setShowConsoleGrid(true);
-
-    if (onTriggerMultiDeploy) {
-      onTriggerMultiDeploy(selectedServices, targetEnv, deployMsg, gitResetMode);
-    }
-
-    runBatchDeployWithWorkerLimit(selectedServices, targetEnv, deployMsg, gitResetMode);
+    startBatchExecution(selectedServices, targetEnv, deployMsg, gitResetMode, prodPassword, false);
   };
 
   const handleRetrySingle = (name: string) => {
-    deploySingleService(name, targetEnv, deployMsg, gitResetMode);
+    startBatchExecution([name], targetEnv, deployMsg, gitResetMode, prodPassword, true);
   };
 
   const handleRetryAllFailed = () => {
     const failedNames = Object.keys(serviceLogs).filter(name => serviceLogs[name]?.status === 'failed');
     if (failedNames.length === 0) return;
+    startBatchExecution(failedNames, targetEnv, deployMsg, gitResetMode, prodPassword, true);
+  };
 
-    failedNames.forEach(name => {
-      setServiceLogs(prev => ({
-        ...prev,
-        [name]: {
-          status: 'pending',
-          log: `⏳ [${new Date().toLocaleTimeString()}] Re-queued [${name}] — Waiting for build worker...\n`
-        }
-      }));
-    });
-
-    runBatchDeployWithWorkerLimit(failedNames, targetEnv, deployMsg, gitResetMode);
+  const handleConfirmProdPassword = (password: string) => {
+    setProdPassword(password);
+    setIsProdPassOpen(false);
+    if (pendingProdBatch) {
+      const { services: svcList, env, msg, resetMode, isRetry } = pendingProdBatch;
+      setPendingProdBatch(null);
+      startBatchExecution(svcList, env, msg, resetMode, password, isRetry);
+    }
   };
 
   if (!isOpen) return null;
@@ -410,11 +451,13 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] flex items-center justify-center transition cursor-pointer text-xs"
-              title="Close Modal"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] flex items-center justify-center transition cursor-pointer"
+              title="Close"
+              aria-label="Close"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -776,6 +819,16 @@ export const MultiDeployModal: React.FC<MultiDeployModalProps> = ({
           </div>
         </div>
       )}
+
+      <ProdPasswordModal
+        isOpen={isProdPassOpen}
+        onClose={() => {
+          setIsProdPassOpen(false);
+          setPendingProdBatch(null);
+        }}
+        onConfirm={handleConfirmProdPassword}
+        targetAction={pendingProdBatch ? `Multi-Deploy (${pendingProdBatch.services.length} services)` : 'Multi-Deploy'}
+      />
     </div>
   );
 };

@@ -13,10 +13,27 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
+
+var (
+	serviceDeployLocksMu sync.Mutex
+	serviceDeployLocks   = make(map[string]*sync.Mutex)
+)
+
+func getServiceDeployLock(dir string) *sync.Mutex {
+	serviceDeployLocksMu.Lock()
+	defer serviceDeployLocksMu.Unlock()
+	if mu, ok := serviceDeployLocks[dir]; ok {
+		return mu
+	}
+	mu := &sync.Mutex{}
+	serviceDeployLocks[dir] = mu
+	return mu
+}
 
 func indexHandler(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, filepath.Join(basePath, "templates", "index.html"))
@@ -404,9 +421,15 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s := loadSettings()
-	
-	// Verify production password
-	if data.Env == "Production" {
+
+	resetMode := data.GitResetMode
+	if resetMode == "" && data.ResetStaging {
+		resetMode = "reset_staging_deploy"
+	}
+	isNoDeploy := resetMode == "reset_staging_no_deploy" || resetMode == "reset_main_no_deploy"
+
+	// Verify production password (only when actually deploying)
+	if !isNoDeploy && data.Env == "Production" {
 		var targetCfg *ServiceConfig
 		for _, cfg := range s.Services {
 			if cfg.Name == data.Service {
@@ -414,7 +437,7 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
-		
+
 		if targetCfg != nil && targetCfg.ProdPasswordHash != "" {
 			err := bcrypt.CompareHashAndPassword([]byte(targetCfg.ProdPasswordHash), []byte(data.Password))
 			if err != nil {
@@ -439,6 +462,11 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Prevent concurrent git/deploy operations on the same service directory
+	svcLock := getServiceDeployLock(svc.Dir)
+	svcLock.Lock()
+	defer svcLock.Unlock()
+
 	startTime := time.Now()
 
 	scriptPath := svc.DevScript
@@ -448,7 +476,7 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 		scriptPath = svc.ProdScript
 	}
 
-	if scriptPath == "" {
+	if !isNoDeploy && scriptPath == "" {
 		http.Error(w, "Script not found for environment", http.StatusBadRequest)
 		return
 	}
@@ -475,11 +503,6 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 	send := func(msg string) {
 		fmt.Fprintf(w, "data: %s\n\n", msg)
 		flusher.Flush()
-	}
-
-	resetMode := data.GitResetMode
-	if resetMode == "" && data.ResetStaging {
-		resetMode = "reset_staging_deploy"
 	}
 
 	isReset := (resetMode == "reset_staging_deploy" || resetMode == "reset_staging_no_deploy" || resetMode == "reset_main_deploy" || resetMode == "reset_main_no_deploy")
@@ -536,12 +559,16 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 			send(fmt.Sprintf("[Git Reset %s] Checking out previous commit %s...", resetBranch, prevCommit))
 			cmdRestore := exec.Command(gitPath, "-c", "safe.directory=*", "checkout", prevCommit)
 			cmdRestore.Dir = svc.Dir
-			cmdRestore.Run()
+			if out, err := cmdRestore.CombinedOutput(); err != nil {
+				send(fmt.Sprintf("[Git Reset %s] ⚠️ Failed to restore commit %s: %v\n%s", resetBranch, prevCommit, err, string(out)))
+			}
 		} else if prevBranch != "" && prevBranch != "HEAD" {
 			send(fmt.Sprintf("[Git Reset %s] Checking out previous branch '%s'...", resetBranch, prevBranch))
 			cmdRestore := exec.Command(gitPath, "-c", "safe.directory=*", "checkout", prevBranch)
 			cmdRestore.Dir = svc.Dir
-			cmdRestore.Run()
+			if out, err := cmdRestore.CombinedOutput(); err != nil {
+				send(fmt.Sprintf("[Git Reset %s] ⚠️ Failed to restore branch '%s': %v\n%s", resetBranch, prevBranch, err, string(out)))
+			}
 		}
 
 		if hasStashed {
@@ -609,7 +636,30 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 			send(fmt.Sprintf("[Git Reset %s] No local changes to stash.", resetBranch))
 		}
 
-		// 3. Detach HEAD if currently on the reset target branch
+		// 3. Fetch new branch from remote BEFORE deleting local branch
+		send(fmt.Sprintf("[Git Reset %s] Fetching '%s' from origin...", resetBranch, resetBranch))
+		cmdFetch := exec.Command(gitPath, "-c", "safe.directory=*", "fetch", "origin", resetBranch)
+		cmdFetch.Dir = svc.Dir
+		hFetch, _ := os.UserHomeDir()
+		cmdFetch.Env = append(os.Environ(),
+			"GIT_TERMINAL_PROMPT=0",
+			"GIT_SSH_COMMAND=ssh -o StrictHostKeyChecking=no",
+			"GIT_CONFIG_COUNT=1",
+			"GIT_CONFIG_KEY_0=url.git@gitlab.com:.insteadOf",
+			"GIT_CONFIG_VALUE_0=https://gitlab.com/",
+		)
+		if hFetch != "" {
+			cmdFetch.Env = append(cmdFetch.Env, "HOME="+hFetch, "USERPROFILE="+hFetch)
+		}
+		fetchOut, err := cmdFetch.CombinedOutput()
+		if err != nil {
+			send(fmt.Sprintf("[Git Reset %s] ❌ Failed to fetch '%s' from origin: %v\n%s", resetBranch, resetBranch, err, string(fetchOut)))
+			restoreGitState()
+			send("[EOF]")
+			return
+		}
+
+		// 4. Detach HEAD if currently on the reset target branch
 		if prevBranch == resetBranch {
 			send(fmt.Sprintf("[Git Reset %s] Currently on '%s' branch. Detaching HEAD to allow deletion...", resetBranch, resetBranch))
 			cmdDetach := exec.Command(gitPath, "-c", "safe.directory=*", "checkout", "--detach")
@@ -623,7 +673,7 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		// 4. Delete local branch if it exists
+		// 5. Delete local branch if it exists
 		cmdCheckBr := exec.Command(gitPath, "-c", "safe.directory=*", "show-ref", "--verify", fmt.Sprintf("refs/heads/%s", resetBranch))
 		cmdCheckBr.Dir = svc.Dir
 		if err := cmdCheckBr.Run(); err == nil {
@@ -640,18 +690,6 @@ func deployHandler(w http.ResponseWriter, r *http.Request) {
 			send(fmt.Sprintf("[Git Reset %s] Local '%s' branch deleted successfully.", resetBranch, resetBranch))
 		} else {
 			send(fmt.Sprintf("[Git Reset %s] Local '%s' branch does not exist.", resetBranch, resetBranch))
-		}
-
-		// 5. Fetch new branch from remote
-		send(fmt.Sprintf("[Git Reset %s] Fetching '%s' from origin...", resetBranch, resetBranch))
-		cmdFetch := exec.Command(gitPath, "-c", "safe.directory=*", "fetch", "origin", resetBranch)
-		cmdFetch.Dir = svc.Dir
-		fetchOut, err := cmdFetch.CombinedOutput()
-		if err != nil {
-			send(fmt.Sprintf("[Git Reset %s] ❌ Failed to fetch '%s' from origin: %v\n%s", resetBranch, resetBranch, err, string(fetchOut)))
-			restoreGitState()
-			send("[EOF]")
-			return
 		}
 
 		// 6. Checkout new branch tracking origin
