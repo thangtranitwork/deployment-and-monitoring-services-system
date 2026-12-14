@@ -8,16 +8,18 @@ import {
   Copy,
   Check,
   Maximize2,
-  Minimize2
+  Minimize2,
+  X,
+  Eye
 } from 'lucide-react';
 
-interface LogEntry {
+export interface LogEntry {
   lineNumber: number;
   content: string;
   timestamp?: string;
 }
 
-interface LogsApiResponse {
+export interface LogsApiResponse {
   files?: string[];
   content?: LogEntry[];
   totalLines?: number;
@@ -62,9 +64,24 @@ export interface ServiceInspectorPanelProps {
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   compact?: boolean;
+  hideHeader?: boolean;
 }
 
-function resolveServiceBaseUrl(
+export function matchesBooleanQuery(text: string, query: string): boolean {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) return true;
+  const lowerText = text.toLowerCase();
+  return trimmed.split('|').some((orGroup) => {
+    const andTerms = orGroup
+      .split('&')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    if (andTerms.length === 0) return false;
+    return andTerms.every((term) => lowerText.includes(term));
+  });
+}
+
+export function resolveServiceBaseUrl(
   currentEnv: string,
   statsPort?: string,
   devAgentUrl?: string,
@@ -90,7 +107,9 @@ function resolveServiceBaseUrl(
   return `http://${host}:${statsPort}`;
 }
 
-interface ParsedLogLine {
+export const INLINE_CHAR_LIMIT = 180;
+
+export interface ParsedLogLine {
   lineNumber: number;
   raw: string;
   level: string;
@@ -98,9 +117,113 @@ interface ParsedLogLine {
   caller: string;
   message: string;
   extra: string;
+  extraObj: Record<string, unknown> | null;
+  extraSummary: string;
 }
 
-function parseLogEntry(entry: LogEntry): ParsedLogLine {
+function formatExtraSummary(rest: Record<string, unknown>): string {
+  return Object.entries(rest)
+    .map(([k, v]) => {
+      if (v === null || v === undefined) return `${k}=null`;
+      if (typeof v === 'string') return `${k}=${v}`;
+      if (typeof v === 'number' || typeof v === 'boolean') return `${k}=${String(v)}`;
+      return `${k}=${JSON.stringify(v)}`;
+    })
+    .join('  ');
+}
+
+function deepParseJsonStrings(val: unknown, depth = 0): unknown {
+  if (depth > 5) return val;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (
+      (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+      (trimmed.startsWith('[') && trimmed.endsWith(']'))
+    ) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return deepParseJsonStrings(parsed, depth + 1);
+      } catch {
+        return val;
+      }
+    }
+    return val;
+  }
+  if (Array.isArray(val)) {
+    return val.map(item => deepParseJsonStrings(item, depth + 1));
+  }
+  if (typeof val === 'object' && val !== null) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = deepParseJsonStrings(v, depth + 1);
+    }
+    return out;
+  }
+  return val;
+}
+
+function tryFormatNestedJson(val: unknown): { parsed: unknown; formatted: string; isJson: boolean } {
+  const unwrapped = deepParseJsonStrings(val);
+  if (typeof unwrapped === 'object' && unwrapped !== null) {
+    return { parsed: unwrapped, formatted: JSON.stringify(unwrapped, null, 2), isJson: true };
+  }
+  return { parsed: unwrapped, formatted: String(val), isJson: false };
+}
+
+const JsonHighlightView: React.FC<{ value: unknown }> = ({ value }) => {
+  const jsonStr = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  const tokens = jsonStr.split(/("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g);
+
+  return (
+    <pre className="font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words select-text">
+      {tokens.map((tok, i) => {
+        if (!tok) return null;
+        if (tok.startsWith('"')) {
+          if (tok.endsWith(':')) {
+            return (
+              <span key={i} className="text-sky-400">
+                {tok}
+              </span>
+            );
+          }
+          return (
+            <span key={i} className="text-emerald-400">
+              {tok}
+            </span>
+          );
+        }
+        if (tok === 'true' || tok === 'false') {
+          return (
+            <span key={i} className="text-amber-400">
+              {tok}
+            </span>
+          );
+        }
+        if (tok === 'null') {
+          return (
+            <span key={i} className="text-zinc-500 italic">
+              {tok}
+            </span>
+          );
+        }
+        if (/^-?\d/.test(tok)) {
+          return (
+            <span key={i} className="text-purple-400">
+              {tok}
+            </span>
+          );
+        }
+        return (
+          <span key={i} className="text-[var(--text-dim)]">
+            {tok}
+          </span>
+        );
+      })}
+    </pre>
+  );
+};
+
+export function parseLogEntry(entry: LogEntry): ParsedLogLine {
   const raw = entry.content || '';
   try {
     const obj = JSON.parse(raw);
@@ -117,7 +240,9 @@ function parseLogEntry(entry: LogEntry): ParsedLogLine {
       }
       const extraKeys = Object.keys(rest);
       const extra = extraKeys.length > 0 ? JSON.stringify(rest) : '';
-      return { lineNumber: entry.lineNumber, raw, level, timestamp, caller, message, extra };
+      const extraObj = extraKeys.length > 0 ? rest : null;
+      const extraSummary = extraKeys.length > 0 ? formatExtraSummary(rest) : '';
+      return { lineNumber: entry.lineNumber, raw, level, timestamp, caller, message, extra, extraObj, extraSummary };
     }
   } catch {
     // plain text line
@@ -129,13 +254,28 @@ function parseLogEntry(entry: LogEntry): ParsedLogLine {
     timestamp: entry.timestamp || '',
     caller: '',
     message: raw,
-    extra: ''
+    extra: '',
+    extraObj: null,
+    extraSummary: ''
   };
 }
 
 function formatBytesToMB(bytes?: number): string {
   if (!bytes || bytes <= 0) return '0.00 MB';
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function formatLogTimestamp(ts?: string, includeDate = false): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (!Number.isNaN(d.getTime())) {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    if (!includeDate) return time;
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}`;
+  }
+  const cleaned = ts.replace('T', ' ').replace(/([+-]\d{2}:\d{2}|Z)$/, '');
+  return includeDate ? cleaned.slice(0, 19) : cleaned.slice(11, 19) || cleaned.slice(0, 19);
 }
 
 export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
@@ -149,7 +289,8 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
   globalQuery,
   isExpanded,
   onToggleExpand,
-  compact = false
+  compact = false,
+  hideHeader = false
 }) => {
   const [activeTab, setActiveTab] = useState<'logs' | 'stats' | 'pprof'>('logs');
 
@@ -163,7 +304,7 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
   const [lineCount, setLineCount] = useState<number>(200);
   const [rawMode, setRawMode] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
-  const [expandedLogLines, setExpandedLogLines] = useState<Record<number, boolean>>({});
+  const [detailLogLine, setDetailLogLine] = useState<ParsedLogLine | null>(null);
   const [logsLoading, setLogsLoading] = useState<boolean>(false);
   const [logsError, setLogsError] = useState<string>('');
 
@@ -330,17 +471,8 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
             }
           }
         }
-        if (q) {
-          const lowerRaw = item.raw.toLowerCase();
-          const matched = q.split('|').some(orGroup => {
-            const andTerms = orGroup
-              .split('&')
-              .map(t => t.trim())
-              .filter(Boolean);
-            if (andTerms.length === 0) return false;
-            return andTerms.every(term => lowerRaw.includes(term));
-          });
-          if (!matched) return false;
+        if (q && !matchesBooleanQuery(item.raw, q)) {
+          return false;
         }
         return true;
       });
@@ -373,94 +505,125 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
   return (
     <div className="w-full h-full flex flex-col bg-[var(--bg-card)] border border-[var(--border)] rounded-lg overflow-hidden">
       {/* Header Row 1: Service Title + Quick Actions */}
-      <div className="h-10 px-3.5 bg-[var(--bg-elevated)] border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-          <span className="font-semibold text-xs text-[var(--text-main)] truncate" title={serviceName}>
-            {serviceName}
-          </span>
-          {statsPort && statsPort !== 'N/A' && (
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-dim)] shrink-0">
-              :{statsPort}
+      {!hideHeader && (
+        <div className="h-10 px-3.5 bg-[var(--bg-elevated)] border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+            <span className="font-semibold text-xs text-[var(--text-main)] truncate" title={serviceName}>
+              {serviceName}
             </span>
-          )}
-        </div>
+            {statsPort && statsPort !== 'N/A' && (
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-dim)] shrink-0">
+                :{statsPort}
+              </span>
+            )}
+          </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setAutoRefresh(prev => !prev)}
-            className={`h-6 px-2 rounded border text-[10px] font-medium cursor-pointer transition ${
-              autoRefresh
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
-            }`}
-            title="Auto-refresh every 5s"
-          >
-            Live
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRefreshCurrent}
-            disabled={isLoading}
-            className="h-6 w-6 flex items-center justify-center rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
-            title="Refresh"
-          >
-            <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-
-          {onToggleExpand && (
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={onToggleExpand}
-              className="h-6 w-6 flex items-center justify-center rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
-              title={isExpanded ? 'Collapse' : 'Expand'}
+              onClick={() => setAutoRefresh(prev => !prev)}
+              className={`h-6 px-2 rounded border text-[10px] font-medium cursor-pointer transition ${
+                autoRefresh
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                  : 'bg-[var(--bg-card)] border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
+              }`}
+              title="Auto-refresh every 5s"
             >
-              {isExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+              Live
             </button>
-          )}
+
+            <button
+              type="button"
+              onClick={handleRefreshCurrent}
+              disabled={isLoading}
+              className="h-6 w-6 flex items-center justify-center rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
+              title="Refresh"
+            >
+              <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+            </button>
+
+            {onToggleExpand && (
+              <button
+                type="button"
+                onClick={onToggleExpand}
+                className="h-6 w-6 flex items-center justify-center rounded bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer transition"
+                title={isExpanded ? 'Collapse' : 'Expand'}
+              >
+                {isExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Header Row 2: Sub-tabs */}
-      <div className="px-3.5 py-1.5 bg-[var(--bg-card)] border-b border-[var(--border)] flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          onClick={() => setActiveTab('logs')}
-          className={`px-2.5 py-1 rounded text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
-            activeTab === 'logs'
-              ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
-              : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
-          }`}
-        >
-          <Terminal className="w-3 h-3" />
-          <span>Logs</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('stats')}
-          className={`px-2.5 py-1 rounded text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
-            activeTab === 'stats'
-              ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
-              : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
-          }`}
-        >
-          <Activity className="w-3 h-3" />
-          <span>Stats</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('pprof')}
-          className={`px-2.5 py-1 rounded text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
-            activeTab === 'pprof'
-              ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
-              : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
-          }`}
-        >
-          <Cpu className="w-3 h-3" />
-          <span>Profiler</span>
-        </button>
+      <div className="px-3.5 py-1.5 bg-[var(--bg-card)] border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('logs')}
+            className={`px-2.5 py-1 rounded text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
+              activeTab === 'logs'
+                ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <Terminal className="w-3 h-3" />
+            <span>Logs</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('stats')}
+            className={`px-2.5 py-1 rounded text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
+              activeTab === 'stats'
+                ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <Activity className="w-3 h-3" />
+            <span>Stats</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('pprof')}
+            className={`px-2.5 py-1 rounded text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition ${
+              activeTab === 'pprof'
+                ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                : 'text-[var(--text-dim)] hover:text-[var(--text-main)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <Cpu className="w-3 h-3" />
+            <span>Profiler</span>
+          </button>
+        </div>
+
+        {hideHeader && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setAutoRefresh(prev => !prev)}
+              className={`h-7 px-2.5 rounded border text-[11px] font-medium cursor-pointer transition ${
+                autoRefresh
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                  : 'bg-[var(--bg-elevated)] border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text-main)]'
+              }`}
+              title="Auto-refresh every 5s"
+            >
+              Live
+            </button>
+            <button
+              type="button"
+              onClick={handleRefreshCurrent}
+              disabled={isLoading}
+              className="h-7 px-2.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text-dim)] hover:text-[var(--text-main)] text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition"
+              title="Refresh"
+            >
+              <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Tab Content */}
@@ -548,7 +711,26 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
               <div className="space-y-1">
                 {parsedLogs.map((l, idx) => {
                   const rowKey = l.lineNumber || idx;
-                  const isPayloadOpen = !!expandedLogLines[rowKey];
+                  const baseMessage = l.message || (!l.extra ? l.raw : '');
+                  const combinedText = l.extraSummary
+                    ? baseMessage
+                      ? `${baseMessage}  ${l.extraSummary}`
+                      : l.extraSummary
+                    : baseMessage;
+                  const isLong = combinedText.length > INLINE_CHAR_LIMIT;
+                  const displayedExtra = l.extraSummary
+                    ? (() => {
+                        const remaining = Math.max(40, INLINE_CHAR_LIMIT - baseMessage.length);
+                        return l.extraSummary.length > remaining
+                          ? `${l.extraSummary.slice(0, remaining)}...`
+                          : l.extraSummary;
+                      })()
+                    : '';
+                  const displayedMessage =
+                    baseMessage.length > INLINE_CHAR_LIMIT
+                      ? `${baseMessage.slice(0, INLINE_CHAR_LIMIT)}...`
+                      : baseMessage;
+
                   const lvlColor =
                     l.level === 'ERROR'
                       ? 'text-rose-400 bg-rose-500/15 border-rose-500/30'
@@ -561,12 +743,12 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
                   return (
                     <div
                       key={`${rowKey}-${idx}`}
-                      className="px-2 py-1.5 rounded hover:bg-white/[0.04] border-b border-white/[0.03] last:border-b-0 select-text"
+                      className="px-2 py-1.5 rounded hover:bg-white/[0.04] border-b border-white/[0.03] last:border-b-0 select-text flex items-start justify-between gap-2"
                     >
-                      <div className="flex items-start gap-2 break-words">
+                      <div className="flex items-start gap-2 min-w-0 flex-1 break-words">
                         {l.timestamp && (
                           <span className="text-[var(--text-muted)] shrink-0 text-[10px] pt-0.5 tabular-nums">
-                            {l.timestamp.replace('T', ' ').slice(11, 19) || l.timestamp.slice(0, 19)}
+                            {formatLogTimestamp(l.timestamp, false)}
                           </span>
                         )}
                         {l.level && (
@@ -578,30 +760,25 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
                           {l.caller && (
                             <span className="text-[var(--text-muted)] mr-1.5 text-[10px]">{l.caller}</span>
                           )}
-                          <span>{l.message || (!l.extra ? l.raw : '')}</span>
-                          {l.extra && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedLogLines(prev => ({ ...prev, [rowKey]: !prev[rowKey] }))
-                              }
-                              className="ml-2 px-1.5 py-0.2 rounded bg-[var(--bg-elevated)] border border-[var(--border)] text-[10px] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer align-middle"
-                            >
-                              {isPayloadOpen ? 'Hide JSON' : 'JSON'}
-                            </button>
+                          <span>{displayedMessage}</span>
+                          {displayedExtra && (
+                            <span className="text-[var(--text-dim)] ml-2 text-[10.5px]">
+                              {displayedExtra}
+                            </span>
                           )}
                         </div>
                       </div>
-                      {l.extra && isPayloadOpen && (
-                        <pre className="mt-1.5 ml-14 p-2 rounded bg-[var(--bg-card)] border border-[var(--border)] text-[10px] text-[var(--text-dim)] whitespace-pre-wrap break-words overflow-x-auto">
-                          {(() => {
-                            try {
-                              return JSON.stringify(JSON.parse(l.extra), null, 2);
-                            } catch {
-                              return l.extra;
-                            }
-                          })()}
-                        </pre>
+
+                      {(isLong || l.extraObj) && (
+                        <button
+                          type="button"
+                          onClick={() => setDetailLogLine(l)}
+                          className="p-1 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-dim)] hover:text-[var(--text-main)] shrink-0 cursor-pointer transition"
+                          title="View details"
+                          aria-label="View details"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
                       )}
                     </div>
                   );
@@ -750,6 +927,181 @@ export const ServiceInspectorPanel: React.FC<ServiceInspectorPanelProps> = ({
           </div>
         </div>
       )}
+
+      <LogDetailModal
+        detailLogLine={detailLogLine}
+        onClose={() => setDetailLogLine(null)}
+      />
+    </div>
+  );
+};
+
+export const LogDetailModal: React.FC<{
+  detailLogLine: ParsedLogLine | null;
+  onClose: () => void;
+  serviceLabel?: string;
+}> = ({ detailLogLine, onClose, serviceLabel }) => {
+  const [detailTab, setDetailTab] = useState<'fields' | 'raw'>('fields');
+  const [copiedDetail, setCopiedDetail] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (detailLogLine) {
+      setDetailTab(detailLogLine.extraObj ? 'fields' : 'raw');
+      setCopiedDetail(false);
+    }
+  }, [detailLogLine]);
+
+  if (!detailLogLine) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[200] bg-[var(--modal-overlay)] backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-3xl max-h-[85vh] bg-[var(--bg-card)] border border-[var(--border)] rounded-xl shadow-2xl flex flex-col overflow-hidden text-[var(--text-main)] font-sans"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 py-3.5 border-b border-[var(--border)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {serviceLabel && (
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] shrink-0">
+                {serviceLabel}
+              </span>
+            )}
+            {detailLogLine.level && (
+              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-main)] shrink-0">
+                {detailLogLine.level}
+              </span>
+            )}
+            <span className="text-xs font-mono text-[var(--text-dim)] truncate">
+              {detailLogLine.timestamp
+                ? formatLogTimestamp(detailLogLine.timestamp, true)
+                : `Line ${detailLogLine.lineNumber}`}
+            </span>
+            {detailLogLine.caller && (
+              <span className="text-xs font-mono text-[var(--text-muted)] truncate">
+                {detailLogLine.caller}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center bg-[var(--bg-card)] border border-[var(--border)] rounded-md p-0.5">
+              <button
+                type="button"
+                onClick={() => setDetailTab('fields')}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition ${
+                  detailTab === 'fields'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
+                }`}
+              >
+                Fields
+              </button>
+              <button
+                type="button"
+                onClick={() => setDetailTab('raw')}
+                className={`px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition ${
+                  detailTab === 'raw'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
+                }`}
+              >
+                Raw JSON
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                let textToCopy = detailLogLine.raw;
+                try {
+                  textToCopy = JSON.stringify(JSON.parse(detailLogLine.raw), null, 2);
+                } catch {
+                  // keep raw
+                }
+                navigator.clipboard.writeText(textToCopy);
+                setCopiedDetail(true);
+                setTimeout(() => setCopiedDetail(false), 2000);
+              }}
+              className="h-7 px-2.5 rounded border border-[var(--border)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[11px] font-medium flex items-center gap-1 cursor-pointer"
+            >
+              {copiedDetail ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedDetail ? 'Copied' : 'Copy'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-dim)] hover:text-[var(--text-main)] cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {detailLogLine.message && (
+          <div className="px-5 py-2.5 border-b border-[var(--border)] bg-[var(--bg-card)] text-xs font-mono text-[var(--text-main)] shrink-0">
+            {detailLogLine.message}
+          </div>
+        )}
+
+        <div className="flex-1 overflow-y-auto p-5 bg-[var(--bg-body)] min-h-0">
+          {detailTab === 'fields' && detailLogLine.extraObj ? (
+            <div className="border border-[var(--border)] rounded-lg overflow-hidden bg-[var(--bg-card)]">
+              <table className="w-full table-fixed text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-dim)] font-semibold">
+                    <th className="p-2.5 w-44">Field</th>
+                    <th className="p-2.5">Value</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-[11px]">
+                  {Object.entries(detailLogLine.extraObj).map(([key, val]) => {
+                    const { parsed, formatted, isJson } = tryFormatNestedJson(val);
+                    return (
+                      <tr key={key} className="border-b border-[var(--border)] last:border-b-0 align-top">
+                        <td className="p-2.5 w-44 text-[var(--text-dim)] font-semibold break-words">{key}</td>
+                        <td className="p-2.5 min-w-0 text-[var(--text-main)] break-all">
+                          {isJson ? (
+                            <div className="relative group p-2.5 rounded bg-[var(--bg-elevated)] border border-[var(--border)] overflow-x-auto max-h-[420px] overflow-y-auto">
+                              <button
+                                type="button"
+                                onClick={() => navigator.clipboard.writeText(formatted)}
+                                className="sticky top-0 float-right ml-2 px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border)] text-[10px] text-[var(--text-dim)] hover:text-[var(--text-main)] opacity-80 hover:opacity-100 cursor-pointer"
+                                title="Copy JSON"
+                              >
+                                Copy
+                              </button>
+                              <JsonHighlightView value={parsed} />
+                            </div>
+                          ) : (
+                            <span className="whitespace-pre-wrap break-words">{formatted}</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-3 rounded-lg bg-[var(--terminal-bg)] border border-[var(--border)] overflow-x-auto">
+              <JsonHighlightView
+                value={(() => {
+                  try {
+                    return deepParseJsonStrings(JSON.parse(detailLogLine.raw));
+                  } catch {
+                    return detailLogLine.raw;
+                  }
+                })()}
+              />
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

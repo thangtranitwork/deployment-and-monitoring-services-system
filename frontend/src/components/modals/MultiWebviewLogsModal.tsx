@@ -10,7 +10,7 @@ import {
   Square
 } from 'lucide-react';
 import { Service } from '../../types';
-import { ServiceInspectorPanel } from '../ServiceInspectorPanel';
+import { ServiceInspectorPanel, matchesBooleanQuery } from '../ServiceInspectorPanel';
 
 interface MultiWebviewLogsModalProps {
   isOpen: boolean;
@@ -93,28 +93,19 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
     setSelectedServices(new Set());
   };
 
-  const matchesServiceQuery = (name: string, query: string): boolean => {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) return true;
-    return trimmed.split('|').some((orGroup) => {
-      const andTerms = orGroup
-        .split('&')
-        .map((t) => t.trim())
-        .filter(Boolean);
-      if (andTerms.length === 0) return false;
-      const lowerName = name.toLowerCase();
-      return andTerms.every((term) => lowerName.includes(term));
-    });
-  };
+  const isSingleMode = Boolean(initialFocusService);
+  const singleServicePort = isSingleMode
+    ? services.find((s) => s.name === initialFocusService)?.metrics?.[currentEnv]?.stats_port
+    : undefined;
 
   const visibleServiceChips = servicesWithLogs.filter((svc) =>
-    matchesServiceQuery(svc.name, searchQuery)
+    matchesBooleanQuery(svc.name, searchQuery)
   );
 
   const filteredServicesWithLogs = servicesWithLogs.filter(
     (svc) =>
       selectedServices.has(svc.name) &&
-      matchesServiceQuery(svc.name, searchQuery)
+      matchesBooleanQuery(svc.name, searchQuery)
   );
 
   return (
@@ -129,48 +120,57 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-[var(--text-main)]">
-                  Service Logs & Stats
+                  {isSingleMode ? initialFocusService : 'Service Logs & Stats'}
                 </h2>
                 <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-dim)] border border-[var(--border)]">
                   {currentEnv}
                 </span>
+                {isSingleMode && singleServicePort && singleServicePort !== 'N/A' && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-dim)] border border-[var(--border)]">
+                    :{singleServicePort}
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] text-[var(--text-dim)]">
-                {servicesWithLogs.length} active services
-              </p>
+              {!isSingleMode && (
+                <p className="text-[11px] text-[var(--text-dim)]">
+                  {servicesWithLogs.length} active services
+                </p>
+              )}
             </div>
           </div>
 
           {/* Action Toolbar */}
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`px-3 py-1 text-xs font-medium rounded transition flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
-                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
-                }`}
-              >
-                <Grid className="w-3.5 h-3.5" />
-                <span>Grid</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('tab')}
-                className={`px-3 py-1 text-xs font-medium rounded transition flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'tab'
-                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
-                    : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
-                }`}
-              >
-                <LayoutList className="w-3.5 h-3.5" />
-                <span>Tabbed</span>
-              </button>
-            </div>
+            {!isSingleMode && (
+              <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`px-3 py-1 text-xs font-medium rounded transition flex items-center gap-1.5 cursor-pointer ${
+                    viewMode === 'grid'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                      : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  <Grid className="w-3.5 h-3.5" />
+                  <span>Grid</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('tab')}
+                  className={`px-3 py-1 text-xs font-medium rounded transition flex items-center gap-1.5 cursor-pointer ${
+                    viewMode === 'tab'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+                      : 'text-[var(--text-dim)] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  <LayoutList className="w-3.5 h-3.5" />
+                  <span>Tabbed</span>
+                </button>
+              </div>
+            )}
 
-            {viewMode === 'grid' && (
+            {!isSingleMode && viewMode === 'grid' && (
               <div className="hidden sm:flex items-center bg-[var(--bg-elevated)] border border-[var(--border)] rounded-md p-0.5 text-xs text-[var(--text-dim)]">
                 {([1, 2, 3] as const).map(n => (
                   <button
@@ -189,15 +189,17 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setRefreshSignal(Date.now())}
-              title="Refresh all panels"
-              className="h-8 px-3 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-[var(--text-dim)]" />
-              <span>Refresh</span>
-            </button>
+            {!isSingleMode && (
+              <button
+                type="button"
+                onClick={() => setRefreshSignal(Date.now())}
+                title="Refresh all panels"
+                className="h-8 px-3 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[var(--text-dim)]" />
+                <span>Refresh</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -211,7 +213,7 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
         </div>
 
         {/* Service Selection Bar */}
-        {servicesWithLogs.length > 0 && (
+        {!isSingleMode && servicesWithLogs.length > 0 && (
           <div className="px-5 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-1.5 overflow-x-auto flex-1 min-w-0 py-0.5">
               <span className="text-[11px] font-semibold text-[var(--text-dim)] mr-1 shrink-0">Services:</span>
@@ -266,7 +268,20 @@ export const MultiWebviewLogsModal: React.FC<MultiWebviewLogsModalProps> = ({
 
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto p-4 bg-[var(--bg-body)] min-h-0">
-          {servicesWithLogs.length === 0 ? (
+          {isSingleMode && initialFocusService ? (
+            <div className="h-full min-h-0">
+              <ServiceInspectorPanel
+                serviceName={initialFocusService}
+                currentEnv={currentEnv}
+                statsPort={singleServicePort}
+                devAgentUrl={devAgentUrl}
+                stgAgentUrl={stgAgentUrl}
+                prodAgentUrl={prodAgentUrl}
+                refreshSignal={refreshSignal}
+                hideHeader
+              />
+            </div>
+          ) : servicesWithLogs.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-[var(--text-dim)] p-8 text-center">
               <Activity className="w-10 h-10 text-[var(--text-muted)] mb-3" />
               <div className="text-sm font-semibold text-[var(--text-main)] mb-1">

@@ -180,6 +180,7 @@ export const HealthMonitorModal: React.FC<HealthMonitorModalProps> = ({
               devAgentUrl={devAgentUrl}
               stgAgentUrl={stgAgentUrl}
               prodAgentUrl={prodAgentUrl}
+              hideHeader
             />
           </div>
         ) : (
